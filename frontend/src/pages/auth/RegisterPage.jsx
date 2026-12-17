@@ -6,6 +6,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Building2, UserRound, Lock, Mail, BadgeCheck } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { env } from '@/config/env';
 import { registerSchema, organisationRegisterSchema } from '@/utils/validators';
 import { extractErrorMessage } from '@/utils/errorHandler';
 import { Button, Input, Alert } from '@/components/ui';
@@ -45,7 +46,7 @@ function IndividualForm() {
   const [organisations, setOrganisations] = useState([]);
 
   useEffect(() => {
-    fetch('/api/organisations/public')
+    fetch(`${env.api.baseURL}/api/organisations/public`)
       .then(res => res.json())
       .then(data => setOrganisations(data || []))
       .catch(err => console.error('Failed to load organisations', err));
