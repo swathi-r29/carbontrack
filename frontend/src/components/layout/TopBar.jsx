@@ -11,7 +11,7 @@ export default function TopBar({ onMenuClick, title, hasScrolled }) {
   const { user, logout } = useAuth();
   const { isDark, toggleTheme } = useTheme();
   const { t, i18n } = useTranslation();
-  const { alerts, unreadCount, markAsRead, markAllAsRead, deleteAlert } = useAlerts();
+  const { alerts, unreadCount, markAsRead, markAllAsRead, deleteAlert, sendTestEmail } = useAlerts();
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -156,6 +156,7 @@ export default function TopBar({ onMenuClick, title, hasScrolled }) {
           onMarkAsRead={markAsRead}
           onMarkAllAsRead={markAllAsRead}
           onDeleteAlert={deleteAlert}
+          onSendTestEmail={sendTestEmail}
         />
 
         <div className="mx-1 h-6 w-px bg-slate-200 dark:bg-slate-700" aria-hidden="true" />

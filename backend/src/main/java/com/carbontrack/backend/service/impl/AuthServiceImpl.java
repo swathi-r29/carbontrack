@@ -11,6 +11,7 @@ import com.carbontrack.backend.repository.UserRepository;
 import com.carbontrack.backend.repository.OrganisationRepository;
 import com.carbontrack.backend.security.JwtUtil;
 import com.carbontrack.backend.service.AuthService;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -36,6 +37,9 @@ public class AuthServiceImpl implements AuthService {
     private final AuthenticationManager authenticationManager;
     private final com.carbontrack.backend.repository.PasswordResetTokenRepository passwordResetTokenRepository;
     private final com.carbontrack.backend.service.EmailService emailService;
+
+    @Value("${carbontrack.frontend.url:https://carbontrack-navy.vercel.app}")
+    private String frontendUrl;
 
     public AuthServiceImpl(UserRepository userRepository,
                            OrganisationRepository organisationRepository,
@@ -216,7 +220,10 @@ public class AuthServiceImpl implements AuthService {
         passwordResetTokenRepository.save(resetToken);
 
         // Send email
-        String resetLink = "http://localhost:5173/reset-password?token=" + token;
+        String baseUrl = (frontendUrl == null || frontendUrl.isBlank())
+                ? "https://carbontrack-navy.vercel.app"
+                : frontendUrl.replaceAll("/+$", "");
+        String resetLink = baseUrl + "/reset-password?token=" + token;
         emailService.sendPasswordResetEmail(user.getEmail(), resetLink);
     }
 

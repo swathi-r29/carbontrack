@@ -35,3 +35,12 @@ export async function markAllAlertsAsRead() {
 export async function deleteAlert(alertId) {
   await axiosInstance.delete(`/alerts/${alertId}`);
 }
+
+/**
+ * Send a real-time test notification email to the current user's email address.
+ * @returns {Promise<{ sent: boolean, provider: string, message: string }>}
+ */
+export async function sendTestEmail() {
+  const response = await axiosInstance.post('/alerts/test-email');
+  return response.data;
+}

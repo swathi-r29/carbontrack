@@ -2,10 +2,13 @@ package com.carbontrack.backend.controller;
 
 import com.carbontrack.backend.dto.AlertResponse;
 import com.carbontrack.backend.service.AlertService;
+import com.carbontrack.backend.service.EmailService;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/alerts")
@@ -29,14 +32,22 @@ public class AlertController {
     }
 
     @PostMapping("/test-email")
-    public ResponseEntity<String> sendTestEmail() {
+    public ResponseEntity<Map<String, Object>> sendTestEmail() {
         com.carbontrack.backend.entity.User currentUser = securityService.getCurrentUser();
-        emailService.sendNotificationAlertEmail(
+        EmailService.DeliveryResult result = emailService.sendTestEmailSync(
                 currentUser.getEmail(),
-                "CarbonTrack Email Notification Test 🌿",
-                "Hello " + currentUser.getUsername() + ",\n\nThis is a test notification email from CarbonTrack! Your email alert service is active and working properly."
+                "CarbonTrack Email Notification Test",
+                "Hello " + currentUser.getUsername() + ",\n\nThis is a test notification email from CarbonTrack! Your real-time email alert service is active and working properly."
         );
-        return ResponseEntity.ok("Test email successfully sent to " + currentUser.getEmail());
+        Map<String, Object> body = Map.of(
+                "sent", result.sent(),
+                "provider", result.provider(),
+                "message", result.message()
+        );
+        if (result.sent()) {
+            return ResponseEntity.ok(body);
+        }
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(body);
     }
 
     @PostMapping("/{id}/read")

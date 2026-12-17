@@ -100,10 +100,10 @@ export default function NotificationBell() {
 
   const handleSendTestEmail = async () => {
     try {
-      const msg = await alertService.sendTestEmail();
-      toast.success(typeof msg === 'string' ? msg : 'Test email sent! Check your inbox.');
-    } catch {
-      toast.error('Failed to dispatch test email');
+      const data = await alertService.sendTestEmail();
+      toast.success(data?.message || (typeof data === 'string' ? data : 'Test email sent! Check your inbox.'));
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Failed to dispatch test email');
     }
   };
 

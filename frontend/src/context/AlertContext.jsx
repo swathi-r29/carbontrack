@@ -3,7 +3,13 @@ import {
   useCallback, useMemo, useEffect,
 } from 'react';
 import toast from 'react-hot-toast';
-import { getAlerts, markAlertAsRead, markAllAlertsAsRead, deleteAlert as deleteAlertApi } from '@/api/alertApi';
+import {
+  getAlerts,
+  markAlertAsRead,
+  markAllAlertsAsRead,
+  deleteAlert as deleteAlertApi,
+  sendTestEmail as sendTestEmailApi,
+} from '@/api/alertApi';
 import { formatError } from '@/utils/errorHandler';
 import { useAuth } from '@/context/AuthContext';
 
@@ -82,6 +88,17 @@ export function AlertProvider({ children }) {
     }
   }, []);
 
+  const sendTestEmail = useCallback(async () => {
+    try {
+      const data = await sendTestEmailApi();
+      toast.success(data?.message || 'Test email sent! Check your inbox.');
+      return data;
+    } catch (err) {
+      toast.error(formatError(err, 'Failed to dispatch test email'));
+      throw err;
+    }
+  }, []);
+
   const unreadCount = useMemo(() => {
     return alerts.filter((a) => !a.isRead).length;
   }, [alerts]);
@@ -94,7 +111,8 @@ export function AlertProvider({ children }) {
     markAsRead,
     markAllAsRead,
     deleteAlert,
-  }), [alerts, unreadCount, isLoading, fetchAlerts, markAsRead, markAllAsRead, deleteAlert]);
+    sendTestEmail,
+  }), [alerts, unreadCount, isLoading, fetchAlerts, markAsRead, markAllAsRead, deleteAlert, sendTestEmail]);
 
   return (
     <AlertContext.Provider value={value}>
