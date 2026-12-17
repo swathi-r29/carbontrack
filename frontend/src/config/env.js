@@ -74,7 +74,7 @@ export const env = {
   // ── API Configuration ─────────────────────────────────────────────
   api: {
     // Base URL without /api suffix (Axios instance adds it)
-    baseURL: getEnv('VITE_API_BASE_URL', 'https://carbontrack-backend-d060.onrender.com'),
+    baseURL: getEnv('VITE_API_BASE_URL', 'https://carbontrack-backend-nrih.onrender.com'),
     timeout: getNumberEnv('VITE_API_TIMEOUT', 15000),
     debugAPI: getBooleanEnv('VITE_DEBUG_API', false),
   },
