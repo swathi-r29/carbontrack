@@ -1,6 +1,7 @@
 import { getToken, saveToken, clearAuth } from '@/utils/storage';
+import { env } from '@/config/env';
 
-const BASE_URL = 'http://localhost:8080';
+const BASE_URL = env.api.baseURL;
 
 // Helper to get headers with Bearer Token if it exists
 const getHeaders = () => {

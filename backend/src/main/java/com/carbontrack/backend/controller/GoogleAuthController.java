@@ -25,7 +25,6 @@ import java.util.UUID;
  */
 @RestController
 @RequestMapping("/api/auth/google")
-@CrossOrigin(origins = "*", allowedHeaders = "*")
 public class GoogleAuthController {
     
     private static final Logger logger = LoggerFactory.getLogger(GoogleAuthController.class);
@@ -62,13 +61,14 @@ public class GoogleAuthController {
             Map<String, Object> claims = googleOAuth2Service.verifyGoogleToken(request.getToken());
             
             String email = (String) claims.get("email");
-            String name = (String) claims.get("name");
-            if (name == null || name.isBlank()) {
-                name = (String) claims.get("given_name");
-                if (name == null || name.isBlank()) {
-                    name = email != null ? email.substring(0, email.indexOf('@')) : "Google User";
+            String rawName = (String) claims.get("name");
+            if (rawName == null || rawName.isBlank()) {
+                rawName = (String) claims.get("given_name");
+                if (rawName == null || rawName.isBlank()) {
+                    rawName = email != null ? email.substring(0, email.indexOf('@')) : "Google User";
                 }
             }
+            final String name = rawName;
             Object emailVerified = claims.get("email_verified");
             String picture = (String) claims.get("picture");
             
@@ -108,9 +108,10 @@ public class GoogleAuthController {
             return ResponseEntity.ok(response);
             
         } catch (Exception e) {
-            logger.error("Google token verification failed: {}", e.getMessage(), e);
+            String errorMsg = (e.getMessage() != null && !e.getMessage().isBlank()) ? e.getMessage() : e.getClass().getSimpleName();
+            logger.error("Google token verification failed: {}", errorMsg, e);
             return ResponseEntity.badRequest().body(
-                new AuthResponse(null, null, null, null, "Authentication failed: " + e.getMessage(), "ERROR")
+                new AuthResponse(null, null, null, null, "Authentication failed: " + errorMsg, "ERROR")
             );
         }
     }
