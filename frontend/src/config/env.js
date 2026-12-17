@@ -59,6 +59,21 @@ const getNumberEnv = (key, defaultValue = 0) => {
   return isNaN(parsed) ? defaultValue : parsed;
 };
 
+const LIVE_RENDER_URL = 'https://carbontrack-backend-nrih.onrender.com';
+
+/**
+ * Resolve API base URL and transparently remap any stale Render service URL
+ * left in hosting dashboard environment variables.
+ *
+ * @returns {string} Active API base URL without trailing slash
+ */
+const resolveApiBaseUrl = () => {
+  const configured = getEnv('VITE_API_BASE_URL', LIVE_RENDER_URL).replace(/\/$/, '');
+  return configured === 'https://carbontrack-backend-d060.onrender.com'
+    ? LIVE_RENDER_URL
+    : configured;
+};
+
 /**
  * Centralized environment configuration object.
  * This is the single source of truth for environment values.
@@ -74,7 +89,7 @@ export const env = {
   // ── API Configuration ─────────────────────────────────────────────
   api: {
     // Base URL without /api suffix (Axios instance adds it)
-    baseURL: getEnv('VITE_API_BASE_URL', 'https://carbontrack-backend-nrih.onrender.com'),
+    baseURL: resolveApiBaseUrl(),
     timeout: getNumberEnv('VITE_API_TIMEOUT', 15000),
     debugAPI: getBooleanEnv('VITE_DEBUG_API', false),
   },

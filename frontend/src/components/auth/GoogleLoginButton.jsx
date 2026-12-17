@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/context/AuthContext';
+import { env } from '@/config/env';
 
 /**
  * Google Login Button Component
@@ -44,7 +45,7 @@ export default function GoogleLoginButton() {
             // Send to backend
             // Keep API calls same-origin in development. Vite proxies /api to
             // the backend, which avoids localhost/127.0.0.1 CORS mismatches.
-            const apiBase = (import.meta.env.VITE_API_BASE_URL || 'https://carbontrack-backend-nrih.onrender.com').replace(/\/$/, '');
+            const apiBase = env.api.baseURL.replace(/\/$/, '');
             const result = await fetch(`${apiBase}/api/auth/google/verify`, {
 
               method: 'POST',
