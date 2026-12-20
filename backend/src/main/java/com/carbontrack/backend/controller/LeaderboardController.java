@@ -65,7 +65,13 @@ public class LeaderboardController {
 
     private LeaderboardResponse buildLeaderboardResponse(String searchQuery, int limit) {
         User currentUser = securityService.getCurrentUser();
-        List<LeaderboardUserResponse> rankedUsers = calculateLeaderboard(currentUser.getId());
+        List<User> allUsers = userRepository.findAll();
+        List<ActivityLog> allLogs = activityLogRepository.findAll();
+        List<UserBadge> allUserBadges = userBadgeRepository.findAll();
+        List<Badge> allBadges = badgeRepository.findAll();
+
+        List<LeaderboardUserResponse> rankedUsers = calculateLeaderboard(
+                currentUser.getId(), allUsers, allLogs, allUserBadges, allBadges);
         String normalisedQuery = searchQuery == null ? "" : searchQuery.trim().toLowerCase(Locale.ROOT);
         List<LeaderboardUserResponse> list = rankedUsers.stream()
                 .filter(user -> normalisedQuery.isEmpty()
@@ -89,8 +95,8 @@ public class LeaderboardController {
                 .findFirst()
                 .orElse(null);
 
-        // 100% Strict Dynamic Community Metrics from Database
-        List<User> validUsers = userRepository.findAll().stream()
+        // Reuse already-fetched tables — eliminates duplicate full-table scans
+        List<User> validUsers = allUsers.stream()
                 .filter(u -> {
                     String un = u.getUsername() != null ? u.getUsername().toLowerCase() : "";
                     String em = u.getEmail() != null ? u.getEmail().toLowerCase() : "";
@@ -102,7 +108,6 @@ public class LeaderboardController {
 
         long totalCommunityMembers = validUsers.size();
 
-        List<ActivityLog> allLogs = activityLogRepository.findAll();
         double totalCO2Saved = allLogs.stream()
                 .mapToDouble(l -> l.getCalculatedEmissions() != null ? l.getCalculatedEmissions() : 0.0)
                 .sum();
@@ -114,8 +119,9 @@ public class LeaderboardController {
 
         long activeChallenges = challengeRepository.count();
 
-        // Build Dynamic Recent Achievements Stream (100% Real Database Events)
-        List<RecentAchievementDto> recentAchievements = buildRecentAchievements(validUsers, allLogs);
+        // Build Dynamic Recent Achievements Stream (reuses fetched data)
+        List<RecentAchievementDto> recentAchievements = buildRecentAchievements(
+                currentUser.getId(), validUsers, allLogs, allUserBadges, allBadges);
 
         // Build Dynamic 7-Day Trend Chart Data
         List<DailyTrendDto> dailyTrends = buildDailyTrends(allLogs);
@@ -134,12 +140,15 @@ public class LeaderboardController {
         );
     }
 
-    private List<RecentAchievementDto> buildRecentAchievements(List<User> validUsers, List<ActivityLog> allLogs) {
-        User currentUser = securityService.getCurrentUser();
+    private List<RecentAchievementDto> buildRecentAchievements(Long currentUserId,
+                                                               List<User> validUsers,
+                                                               List<ActivityLog> allLogs,
+                                                               List<UserBadge> allUserBadges,
+                                                               List<Badge> allBadges) {
         List<RecentAchievementDto> list = new ArrayList<>();
         Map<Long, String> userNameMap = new HashMap<>();
         for (User u : validUsers) {
-            boolean isSelf = u.getId().equals(currentUser.getId());
+            boolean isSelf = u.getId().equals(currentUserId);
             if (u.getIsAnonymous() != null && u.getIsAnonymous() && !isSelf) {
                 userNameMap.put(u.getId(), "Anonymous User #" + (u.getId() % 10000));
             } else {
@@ -179,10 +188,8 @@ public class LeaderboardController {
             }
         }
 
-        // 2. Add Recent User Badges if space permits
+        // 2. Add Recent User Badges if space permits (reuses fetched data)
         if (list.size() < 6) {
-            List<UserBadge> allUserBadges = userBadgeRepository.findAll();
-            List<Badge> allBadges = badgeRepository.findAll();
             Map<Long, String> badgeNameMap = allBadges.stream()
                     .collect(Collectors.toMap(Badge::getId, Badge::getName, (a, b) -> a));
 
@@ -244,12 +251,11 @@ public class LeaderboardController {
         return trends;
     }
 
-    private List<LeaderboardUserResponse> calculateLeaderboard(Long currentUserId) {
-        List<User> users = userRepository.findAll();
-        List<ActivityLog> allLogs = activityLogRepository.findAll();
-        List<UserBadge> allUserBadges = userBadgeRepository.findAll();
-        List<Badge> allBadges = badgeRepository.findAll();
-
+    private List<LeaderboardUserResponse> calculateLeaderboard(Long currentUserId,
+                                                               List<User> users,
+                                                               List<ActivityLog> allLogs,
+                                                               List<UserBadge> allUserBadges,
+                                                               List<Badge> allBadges) {
         Map<Long, List<ActivityLog>> logsByUser = allLogs.stream()
                 .filter(l -> l.getUserId() != null)
                 .collect(Collectors.groupingBy(ActivityLog::getUserId));
@@ -345,44 +351,52 @@ public class LeaderboardController {
             if (b.getName() != null) badgeByName.put(b.getName(), b);
         }
 
-        // Batch-remove stale leaderboard badges using already-fetched collections (eliminates N+1 DB storm)
-        List<UserBadge> badgesToDelete = new ArrayList<>();
-        for (UserBadge ub : allUserBadges) {
-            Badge b = badgeMap.get(ub.getBadgeId());
-            if (b != null && LEADERBOARD_BADGES.contains(b.getName())) {
-                badgesToDelete.add(ub);
-            }
-        }
         Set<Long> rankedUserIds = responseList.stream().map(LeaderboardUserResponse::getUserId).collect(Collectors.toSet());
-        List<UserBadge> staleForRanked = badgesToDelete.stream()
-                .filter(ub -> rankedUserIds.contains(ub.getUserId()))
-                .collect(Collectors.toList());
-        if (!staleForRanked.isEmpty()) {
-            userBadgeRepository.deleteAll(staleForRanked);
-        }
 
-        // Award top-3 leaderboard badges without per-user findAll() queries
-        Map<String, Long> awardedKeyToId = new HashMap<>();
-        List<UserBadge> toAward = new ArrayList<>();
+        // Determine desired top-3 leaderboard badges without querying per user
+        Map<String, UserBadge> desiredBadges = new LinkedHashMap<>();
         for (int i = 0; i < Math.min(3, responseList.size()); i++) {
             LeaderboardUserResponse ur = responseList.get(i);
             int rank = i + 1;
             if (ur.getActivityCount() > 0) {
                 if (rank == 1) {
-                    queueBadgeAward(ur.getUserId(), "Earth Savior", "Awarded to the #1 user on the global leaderboard.", badgeByName, toAward, awardedKeyToId);
+                    putDesiredBadge(ur.getUserId(), "Earth Savior", "Awarded to the #1 user on the global leaderboard.", badgeByName, desiredBadges);
                     long achievedGoalCount = goalRepository.findByUserIdAndStatus(ur.getUserId(), "ACHIEVED").size();
                     if (achievedGoalCount >= 3) {
-                        queueBadgeAward(ur.getUserId(), "Community Leader", "Ranked #1 on the leaderboard with 3 or more goals achieved.", badgeByName, toAward, awardedKeyToId);
+                        putDesiredBadge(ur.getUserId(), "Community Leader", "Ranked #1 on the leaderboard with 3 or more goals achieved.", badgeByName, desiredBadges);
                     }
                 } else if (rank == 2) {
-                    queueBadgeAward(ur.getUserId(), "Top Saver", "Awarded to the #2 user on the global leaderboard.", badgeByName, toAward, awardedKeyToId);
+                    putDesiredBadge(ur.getUserId(), "Top Saver", "Awarded to the #2 user on the global leaderboard.", badgeByName, desiredBadges);
                 } else if (rank == 3) {
-                    queueBadgeAward(ur.getUserId(), "Eco Warrior", "Awarded to the #3 user on the global leaderboard.", badgeByName, toAward, awardedKeyToId);
+                    putDesiredBadge(ur.getUserId(), "Eco Warrior", "Awarded to the #3 user on the global leaderboard.", badgeByName, desiredBadges);
                 }
             }
         }
         for (int i = 0; i < responseList.size(); i++) {
             responseList.get(i).setRank(i + 1);
+        }
+
+        // Diff existing vs desired so unchanged leaderboard GETs perform ZERO DB writes
+        List<UserBadge> toDelete = new ArrayList<>();
+        Set<String> keptKeys = new HashSet<>();
+        for (UserBadge ub : allUserBadges) {
+            Badge b = badgeMap.get(ub.getBadgeId());
+            if (b != null && LEADERBOARD_BADGES.contains(b.getName()) && rankedUserIds.contains(ub.getUserId())) {
+                String key = ub.getUserId() + ":" + ub.getBadgeId();
+                if (desiredBadges.containsKey(key) && keptKeys.add(key)) {
+                    continue;
+                }
+                toDelete.add(ub);
+            }
+        }
+        List<UserBadge> toAward = new ArrayList<>();
+        for (Map.Entry<String, UserBadge> entry : desiredBadges.entrySet()) {
+            if (!keptKeys.contains(entry.getKey())) {
+                toAward.add(entry.getValue());
+            }
+        }
+        if (!toDelete.isEmpty()) {
+            userBadgeRepository.deleteAll(toDelete);
         }
         if (!toAward.isEmpty()) {
             userBadgeRepository.saveAll(toAward);
@@ -391,8 +405,8 @@ public class LeaderboardController {
         return responseList;
     }
 
-    private void queueBadgeAward(Long userId, String badgeName, String description,
-                                 Map<String, Badge> badgeByName, List<UserBadge> toAward, Map<String, Long> seen) {
+    private void putDesiredBadge(Long userId, String badgeName, String description,
+                                 Map<String, Badge> badgeByName, Map<String, UserBadge> desired) {
         Badge badge = badgeByName.computeIfAbsent(badgeName, name -> {
             Badge created = new Badge();
             created.setName(name);
@@ -402,12 +416,10 @@ public class LeaderboardController {
             return badgeRepository.save(created);
         });
         String key = userId + ":" + badge.getId();
-        if (seen.putIfAbsent(key, badge.getId()) == null) {
-            UserBadge userBadge = new UserBadge();
-            userBadge.setUserId(userId);
-            userBadge.setBadgeId(badge.getId());
-            toAward.add(userBadge);
-        }
+        UserBadge userBadge = new UserBadge();
+        userBadge.setUserId(userId);
+        userBadge.setBadgeId(badge.getId());
+        desired.putIfAbsent(key, userBadge);
     }
 
     private CategoryStrength determineCategoryStrength(List<ActivityLog> logs) {
@@ -443,43 +455,4 @@ public class LeaderboardController {
     }
 
     private record CategoryStrength(String label, String tip) {}
-
-    private void revokeLeaderboardBadge(Long userId, String badgeName) {
-        badgeRepository.findAll().stream()
-            .filter(b -> badgeName.equals(b.getName()))
-            .findFirst()
-            .ifPresent(badge -> {
-                userBadgeRepository.findAll().stream()
-                    .filter(ub -> ub.getUserId().equals(userId) && ub.getBadgeId().equals(badge.getId()))
-                    .findFirst()
-                    .ifPresent(userBadgeRepository::delete);
-            });
-    }
-
-    private void awardBadgeIfMissing(Long userId, String badgeName, String description) {
-        Badge badge = badgeRepository.findAll().stream()
-                .filter(b -> badgeName.equals(b.getName()))
-                .findFirst()
-                .orElse(null);
-
-        if (badge == null) {
-            badge = new Badge();
-            badge.setName(badgeName);
-            badge.setDescription(description);
-            badge.setTriggerType("LEADERBOARD");
-            badge.setThreshold(0.0);
-            badge = badgeRepository.save(badge);
-        }
-
-        final Badge finalBadge = badge;
-        boolean alreadyHasBadge = userBadgeRepository.findAll().stream()
-                .anyMatch(ub -> ub.getUserId().equals(userId) && ub.getBadgeId().equals(finalBadge.getId()));
-
-        if (!alreadyHasBadge) {
-            UserBadge userBadge = new UserBadge();
-            userBadge.setUserId(userId);
-            userBadge.setBadgeId(finalBadge.getId());
-            userBadgeRepository.save(userBadge);
-        }
-    }
 }

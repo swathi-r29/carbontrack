@@ -28,19 +28,22 @@ public class ActivityLoggingServiceImpl implements ActivityLoggingService {
     private final ApplicationEventPublisher eventPublisher;
     private final com.carbontrack.backend.repository.AlertRepository alertRepository;
     private final com.carbontrack.backend.service.EmailService emailService;
+    private final com.carbontrack.backend.service.GeminiClientService geminiClientService;
 
     public ActivityLoggingServiceImpl(ActivityLogRepository activityLogRepository,
             EmissionFactorRepository emissionFactorRepository,
             SecurityService securityService,
             ApplicationEventPublisher eventPublisher,
             com.carbontrack.backend.repository.AlertRepository alertRepository,
-            com.carbontrack.backend.service.EmailService emailService) {
+            com.carbontrack.backend.service.EmailService emailService,
+            com.carbontrack.backend.service.GeminiClientService geminiClientService) {
         this.activityLogRepository = activityLogRepository;
         this.emissionFactorRepository = emissionFactorRepository;
         this.securityService = securityService;
         this.eventPublisher = eventPublisher;
         this.alertRepository = alertRepository;
         this.emailService = emailService;
+        this.geminiClientService = geminiClientService;
     }
 
     @Override
@@ -95,7 +98,16 @@ public class ActivityLoggingServiceImpl implements ActivityLoggingService {
           alertRepository.save(logAlert);
 
           if (currentUser.getEmail() != null && !currentUser.getEmail().isBlank()) {
-              emailService.sendNotificationAlertEmail(currentUser.getEmail(), "Activity Logged - " + request.getActivityType(), msg);
+              String suggestion = geminiClientService.generateRecommendation(
+                      "Give one concise 1-2 sentence practical tip to reduce CO2e emissions for activity: " + request.getActivityType(),
+                      request.getActivityType(),
+                      currentUser.getUsername(),
+                      currentUser.getEmail(),
+                      emissions,
+                      emissions,
+                      List.of(savedLog)
+              );
+              emailService.sendActivityInsightEmail(currentUser.getEmail(), currentUser.getUsername(), msg, suggestion);
           }
         } catch (Exception e) {
           // ignore alert save exception

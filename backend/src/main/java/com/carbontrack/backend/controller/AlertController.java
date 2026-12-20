@@ -1,12 +1,17 @@
 package com.carbontrack.backend.controller;
 
 import com.carbontrack.backend.dto.AlertResponse;
+import com.carbontrack.backend.dto.RecommendationDto;
+import com.carbontrack.backend.entity.ActivityLog;
+import com.carbontrack.backend.repository.ActivityLogRepository;
 import com.carbontrack.backend.service.AlertService;
 import com.carbontrack.backend.service.EmailService;
+import com.carbontrack.backend.service.RecommendationService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -15,15 +20,21 @@ import java.util.Map;
 public class AlertController {
 
     private final AlertService alertService;
-    private final com.carbontrack.backend.service.EmailService emailService;
+    private final EmailService emailService;
     private final com.carbontrack.backend.service.SecurityService securityService;
+    private final RecommendationService recommendationService;
+    private final ActivityLogRepository activityLogRepository;
 
     public AlertController(AlertService alertService,
-                           com.carbontrack.backend.service.EmailService emailService,
-                           com.carbontrack.backend.service.SecurityService securityService) {
+                           EmailService emailService,
+                           com.carbontrack.backend.service.SecurityService securityService,
+                           RecommendationService recommendationService,
+                           ActivityLogRepository activityLogRepository) {
         this.alertService = alertService;
         this.emailService = emailService;
         this.securityService = securityService;
+        this.recommendationService = recommendationService;
+        this.activityLogRepository = activityLogRepository;
     }
 
     @GetMapping
@@ -38,6 +49,44 @@ public class AlertController {
                 currentUser.getEmail(),
                 "CarbonTrack Email Notification Test",
                 "Hello " + currentUser.getUsername() + ",\n\nThis is a test notification email from CarbonTrack! Your real-time email alert service is active and working properly."
+        );
+        Map<String, Object> body = Map.of(
+                "sent", result.sent(),
+                "provider", result.provider(),
+                "message", result.message()
+        );
+        if (result.sent()) {
+            return ResponseEntity.ok(body);
+        }
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(body);
+    }
+
+    @PostMapping("/send-suggestions-email")
+    public ResponseEntity<Map<String, Object>> sendSuggestionsEmail() {
+        com.carbontrack.backend.entity.User currentUser = securityService.getCurrentUser();
+        List<ActivityLog> logs = activityLogRepository.findByUserIdOrderByIdDesc(currentUser.getId());
+        LocalDate today = LocalDate.now();
+        double todayEmissions = 0.0;
+        double totalEmissions = 0.0;
+        for (ActivityLog l : logs) {
+            double e = l.getCalculatedEmissions() != null ? l.getCalculatedEmissions() : 0.0;
+            totalEmissions += e;
+            if (today.equals(l.getLogDate())) {
+                todayEmissions += e;
+            }
+        }
+        List<String> tips = recommendationService.getPersonalisedRecommendations().stream()
+                .map(RecommendationDto::getTip)
+                .filter(t -> t != null && !t.isBlank())
+                .limit(5)
+                .toList();
+
+        EmailService.DeliveryResult result = emailService.sendSuggestionsEmailSync(
+                currentUser.getEmail(),
+                currentUser.getUsername(),
+                todayEmissions,
+                totalEmissions,
+                tips
         );
         Map<String, Object> body = Map.of(
                 "sent", result.sent(),

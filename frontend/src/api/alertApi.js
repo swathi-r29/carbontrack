@@ -44,3 +44,12 @@ export async function sendTestEmail() {
   const response = await axiosInstance.post('/alerts/test-email');
   return response.data;
 }
+
+/**
+ * Send personalized real-time sustainability suggestions to the current user's email.
+ * @returns {Promise<{ sent: boolean, provider: string, message: string }>}
+ */
+export async function sendSuggestionsEmail() {
+  const response = await axiosInstance.post('/alerts/send-suggestions-email');
+  return response.data;
+}

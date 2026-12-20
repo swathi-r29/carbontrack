@@ -90,7 +90,13 @@ public class AuthServiceImpl implements AuthService {
         }
 
         User savedUser = userRepository.save(user);
-        
+
+        try {
+            emailService.sendWelcomeEmail(savedUser.getEmail(), savedUser.getUsername());
+        } catch (Exception ignored) {
+            // Never fail registration if email dispatch is unavailable
+        }
+
         AuthResponse response = new AuthResponse(null, savedUser.getId(), savedUser.getUsername(), savedUser.getRole());
         response.setOrganisationId(savedUser.getOrganisation() != null ? savedUser.getOrganisation().getId() : null);
         response.setStatus(savedUser.getStatus());

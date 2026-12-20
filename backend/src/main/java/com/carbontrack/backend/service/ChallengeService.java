@@ -29,15 +29,24 @@ public class ChallengeService {
     private final UserChallengeRepository userChallengeRepository;
     private final ActivityLogRepository   activityLogRepository;
     private final SecurityService         securityService;
+    private final com.carbontrack.backend.repository.AlertRepository alertRepository;
+    private final com.carbontrack.backend.repository.UserRepository  userRepository;
+    private final EmailService            emailService;
 
     public ChallengeService(ChallengeRepository challengeRepository,
                             UserChallengeRepository userChallengeRepository,
                             ActivityLogRepository activityLogRepository,
-                            SecurityService securityService) {
+                            SecurityService securityService,
+                            com.carbontrack.backend.repository.AlertRepository alertRepository,
+                            com.carbontrack.backend.repository.UserRepository userRepository,
+                            EmailService emailService) {
         this.challengeRepository     = challengeRepository;
         this.userChallengeRepository = userChallengeRepository;
         this.activityLogRepository   = activityLogRepository;
         this.securityService         = securityService;
+        this.alertRepository         = alertRepository;
+        this.userRepository          = userRepository;
+        this.emailService            = emailService;
     }
 
     /* ── Helper: resolve current user ID ──────────────────────── */
@@ -108,6 +117,7 @@ public class ChallengeService {
                     uc.setStatus("COMPLETED");
                     uc.setCompletedAt(LocalDate.now());
                     log.info("User {} dynamically completed challenge '{}'", userId, uc.getChallenge().getTitle());
+                    notifyChallengeCompleted(userId, uc.getChallenge());
                 } else if (!complete && "COMPLETED".equals(uc.getStatus())) {
                     // Revert prematurely completed challenges back to IN_PROGRESS
                     uc.setStatus("IN_PROGRESS");
@@ -218,6 +228,7 @@ public class ChallengeService {
                     uc.setStatus("COMPLETED");
                     uc.setCompletedAt(LocalDate.now());
                     log.info("User {} completed challenge '{}'", uc.getUserId(), uc.getChallenge().getTitle());
+                    notifyChallengeCompleted(uc.getUserId(), uc.getChallenge());
                 }
                 userChallengeRepository.save(uc);
             } catch (Exception e) {
@@ -266,6 +277,23 @@ public class ChallengeService {
             }
             default -> 0.0;
         };
+    }
+
+    private void notifyChallengeCompleted(Long userId, Challenge challenge) {
+        try {
+            String msg = String.format("Challenge Completed! You finished '%s' and earned %d XP on CarbonTrack.",
+                    challenge.getTitle(), challenge.getXpReward() != null ? challenge.getXpReward() : 0);
+            com.carbontrack.backend.entity.Alert alert = new com.carbontrack.backend.entity.Alert();
+            alert.setUserId(userId);
+            alert.setAlertType("CHALLENGE_COMPLETED");
+            alert.setMessage(msg);
+            alert.setIsRead(false);
+            alertRepository.save(alert);
+            userRepository.findById(userId).ifPresent(user ->
+                    emailService.sendNotificationAlertEmail(user.getEmail(), "Challenge Completed: " + challenge.getTitle(), msg));
+        } catch (Exception e) {
+            log.warn("Failed to notify challenge completion for user {}: {}", userId, e.getMessage());
+        }
     }
 
     private boolean isChallengeComplete(Challenge c, double progressValue) {

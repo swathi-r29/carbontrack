@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { X, Bell, CheckCheck, Trash2, Calendar, Flame, Target, ShieldAlert, Check, Mail } from 'lucide-react';
+import { X, Bell, CheckCheck, Trash2, Calendar, Flame, Target, ShieldAlert, Check, Mail, Sparkles } from 'lucide-react';
 
 export default function NotificationDrawer({
   isOpen,
@@ -11,10 +11,12 @@ export default function NotificationDrawer({
   onMarkAllAsRead,
   onDeleteAlert,
   onSendTestEmail,
+  onSendSuggestionsEmail,
 }) {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState('all');
   const [isSendingEmail, setIsSendingEmail] = useState(false);
+  const [isSendingSuggestions, setIsSendingSuggestions] = useState(false);
 
   const FILTER_TABS = [
     { id: 'all', label: t('common.all', { defaultValue: 'All' }) },
@@ -30,7 +32,7 @@ export default function NotificationDrawer({
         ['THRESHOLD_BREACH', 'WEEKLY_BUDGET_BREACH', 'GOAL_OFF_TRACK', 'GOAL_WARNING'].includes(a.alertType)
       );
     if (activeTab === 'reminders')
-      return alerts.filter((a) => ['LOGGING_REMINDER', 'ACTIVITY_LOGGED', 'ECO_BADGE_UNLOCKED'].includes(a.alertType));
+      return alerts.filter((a) => ['LOGGING_REMINDER', 'ACTIVITY_LOGGED', 'ECO_BADGE_UNLOCKED', 'CHALLENGE_COMPLETED'].includes(a.alertType));
     return alerts;
   }, [alerts, activeTab]);
 
@@ -98,7 +100,26 @@ export default function NotificationDrawer({
               )}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
+              {onSendSuggestionsEmail && (
+                <button
+                  type="button"
+                  disabled={isSendingSuggestions}
+                  onClick={async () => {
+                    setIsSendingSuggestions(true);
+                    try {
+                      await onSendSuggestionsEmail();
+                    } finally {
+                      setIsSendingSuggestions(false);
+                    }
+                  }}
+                  title={t('common.emailSuggestions', { defaultValue: 'Email personalized eco suggestions' })}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-teal-700 dark:text-teal-300 bg-teal-50 dark:bg-teal-950/50 border border-teal-200/80 dark:border-teal-800/60 hover:bg-teal-100 dark:hover:bg-teal-900/60 disabled:opacity-50 transition-colors"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>{isSendingSuggestions ? t('common.sending', { defaultValue: 'Sending...' }) : t('common.emailTips', { defaultValue: 'Email Tips' })}</span>
+                </button>
+              )}
               {onSendTestEmail && (
                 <button
                   type="button"

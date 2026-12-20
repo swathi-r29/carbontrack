@@ -9,6 +9,7 @@ import {
   markAllAlertsAsRead,
   deleteAlert as deleteAlertApi,
   sendTestEmail as sendTestEmailApi,
+  sendSuggestionsEmail as sendSuggestionsEmailApi,
 } from '@/api/alertApi';
 import { formatError } from '@/utils/errorHandler';
 import { useAuth } from '@/context/AuthContext';
@@ -99,6 +100,17 @@ export function AlertProvider({ children }) {
     }
   }, []);
 
+  const sendSuggestionsEmail = useCallback(async () => {
+    try {
+      const data = await sendSuggestionsEmailApi();
+      toast.success(data?.message || 'Eco suggestions emailed! Check your inbox.');
+      return data;
+    } catch (err) {
+      toast.error(formatError(err, 'Failed to email suggestions'));
+      throw err;
+    }
+  }, []);
+
   const unreadCount = useMemo(() => {
     return alerts.filter((a) => !a.isRead).length;
   }, [alerts]);
@@ -112,7 +124,8 @@ export function AlertProvider({ children }) {
     markAllAsRead,
     deleteAlert,
     sendTestEmail,
-  }), [alerts, unreadCount, isLoading, fetchAlerts, markAsRead, markAllAsRead, deleteAlert, sendTestEmail]);
+    sendSuggestionsEmail,
+  }), [alerts, unreadCount, isLoading, fetchAlerts, markAsRead, markAllAsRead, deleteAlert, sendTestEmail, sendSuggestionsEmail]);
 
   return (
     <AlertContext.Provider value={value}>

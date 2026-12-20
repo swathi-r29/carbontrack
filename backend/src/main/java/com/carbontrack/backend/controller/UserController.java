@@ -32,12 +32,12 @@ public class UserController {
 
     @PostMapping("/me/avatar")
     public ResponseEntity<UserProfileResponse> uploadAvatar(@RequestParam("file") MultipartFile file) {
-        String avatarUrl = fileUploadService.storeFile(file);
-        
+        String avatarDataUri = fileUploadService.storeAsDataUri(file);
+
         User currentUser = securityService.getCurrentUser();
-        currentUser.setAvatarUrl(avatarUrl);
+        currentUser.setAvatarUrl(avatarDataUri);
         userRepository.save(currentUser);
-        
+
         return ResponseEntity.ok(userService.getProfile());
     }
 

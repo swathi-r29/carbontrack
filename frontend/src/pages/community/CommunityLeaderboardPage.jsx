@@ -13,13 +13,21 @@ import Spinner from '@/components/ui/Spinner';
 import Alert from '@/components/ui/Alert';
 import BadgeSidebar from '@/components/badges/BadgeSidebar';
 
+let cachedLeaderboard = null;
+let cachedLeaderboardUserId = null;
+
 export default function CommunityLeaderboardPage() {
   const { user: currentUser } = useAuth();
   const { t } = useTranslation();
   const navigate = useNavigate();
 
-  const [leaderboardData, setLeaderboardData] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const initialCache = currentUser?.userId != null
+    && cachedLeaderboard
+    && cachedLeaderboardUserId === currentUser.userId
+    ? cachedLeaderboard
+    : null;
+  const [leaderboardData, setLeaderboardData] = useState(initialCache);
+  const [isLoading, setIsLoading] = useState(!initialCache);
   const [error, setError] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearching, setIsSearching] = useState(false);
@@ -37,10 +45,11 @@ export default function CommunityLeaderboardPage() {
     try {
       setError(null);
       const data = await getCommunityLeaderboard();
+      cachedLeaderboard = data;
+      cachedLeaderboardUserId = currentUser?.userId ?? null;
       setLeaderboardData(data);
-      window.dispatchEvent(new CustomEvent('leaderboard-viewed'));
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to load leaderboard');
+      setError(err.response?.data?.message || err.response?.data?.error || 'Failed to load leaderboard');
       console.error('Leaderboard error:', err);
     } finally {
       setIsLoading(false);
@@ -61,9 +70,9 @@ export default function CommunityLeaderboardPage() {
     };
   }, []);
 
-  // Load initial leaderboard data dynamically from API
+  // Load initial leaderboard data dynamically from API (show cached snapshot instantly if available)
   useEffect(() => {
-    setIsLoading(true);
+    if (!initialCache) setIsLoading(true);
     loadLeaderboardData();
   }, []);
 
