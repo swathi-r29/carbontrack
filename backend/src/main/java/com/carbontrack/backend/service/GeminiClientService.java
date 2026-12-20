@@ -101,6 +101,9 @@ public class GeminiClientService {
 
             return extractGeminiText(responseStr);
 
+        } catch (org.springframework.web.client.HttpStatusCodeException e) {
+            System.out.println("Gemini API HTTP " + e.getStatusCode() + " (recommendation). Using personalized fallback.");
+            return getPersonalizedFallback(userMessage, username, email, totalEmissions, todayEmissions, logs);
         } catch (Exception e) {
             System.out.println("Gemini API unavailable (" + e.getClass().getSimpleName() + "). Using personalized fallback.");
             return getPersonalizedFallback(userMessage, username, email, totalEmissions, todayEmissions, logs);
@@ -521,6 +524,9 @@ public class GeminiClientService {
 
             return extractGeminiText(responseStr);
 
+        } catch (org.springframework.web.client.HttpStatusCodeException e) {
+            System.err.println("Gemini Chat API HTTP " + e.getStatusCode() + ": " + e.getStatusText() + ". Using personalized fallback.");
+            return getPersonalizedFallback(userMessage, username, email, totalEmissions, todayEmissions, logs);
         } catch (Exception e) {
             System.err.println("Gemini Chat API call failed (" + e.getClass().getSimpleName() + "). Using personalized fallback.");
             return getPersonalizedFallback(userMessage, username, email, totalEmissions, todayEmissions, logs);

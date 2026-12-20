@@ -21,6 +21,10 @@ public class WebConfig implements WebMvcConfigurer {
 
     @org.springframework.context.annotation.Bean
     public org.springframework.web.client.RestTemplate restTemplate() {
-        return new org.springframework.web.client.RestTemplate();
+        org.springframework.http.client.SimpleClientHttpRequestFactory factory =
+                new org.springframework.http.client.SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(5000);
+        factory.setReadTimeout(15000);
+        return new org.springframework.web.client.RestTemplate(factory);
     }
 }
