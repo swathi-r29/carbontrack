@@ -51,12 +51,15 @@ public class AiAssistantController {
             username = currentUser.getUsername();
             email = currentUser.getEmail();
             LocalDate today = LocalDate.now();
-            Double todaySum = activityLogRepository.sumEmissionsByUserAndDateRange(currentUser.getId(), today, today);
-            Double totalSum = activityLogRepository.sumTotalEmissionsByUserId(currentUser.getId());
-            todayEmissions = todaySum != null ? todaySum : 0.0;
-            totalEmissions = totalSum != null ? totalSum : 0.0;
             logs = activityLoggingService.getLogsForCurrentUser();
             if (logs == null) logs = List.of();
+            for (ActivityLog log : logs) {
+                double e = log.getCalculatedEmissions() != null ? log.getCalculatedEmissions() : 0.0;
+                totalEmissions += e;
+                if (today.equals(log.getLogDate())) {
+                    todayEmissions += e;
+                }
+            }
 
             if (logs.isEmpty()) {
                 userContextSummary = String.format("User %s has 0 logged activities so far.", username);

@@ -50,12 +50,12 @@ export function AlertProvider({ children }) {
     return () => window.removeEventListener('activity-logged', handler);
   }, [fetchAlerts, isLoggedIn]);
 
-  // Polling for new alerts every 30 seconds
+  // Polling for new alerts every 2 minutes while tab is visible
   useEffect(() => {
     if (!isLoggedIn) return;
     const interval = setInterval(() => {
-      fetchAlerts();
-    }, 30000);
+      if (!document.hidden) fetchAlerts();
+    }, 120000);
     return () => clearInterval(interval);
   }, [fetchAlerts, isLoggedIn]);
 

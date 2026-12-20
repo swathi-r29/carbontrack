@@ -74,22 +74,11 @@ export function ActivityProvider({ children }) {
     try {
       const rawLog = await createActivityLog(logData);
       const newLog = normalizeLog(rawLog);
-      // Optimistically prepend so the user sees it instantly...
+      // Prepend normalized server response immediately (no redundant refetch storm)
       setLogs((prev) => [newLog, ...prev]);
-      // ...then sync with server to guarantee the list is accurate.
-      // (Catches edge-cases where the backend returns a shape mismatch)
-      setTimeout(async () => {
-        try {
-          const data = await getActivityLogs();
-          const normalized = Array.isArray(data) ? data.map(normalizeLog) : [];
-          setLogs(normalized);
-        } catch (_) { /* ignore background refresh errors */ }
-      }, 300);
       window.dispatchEvent(new CustomEvent('activity-created', { detail: { newLog, logCount: logs.length + 1 } }));
-      window.dispatchEvent(new Event('activity-logged'));
-      // Fire a second delayed event so goals + alerts re-fetch AFTER the backend
-      // has finished its async goal-evaluation and alert-creation (takes ~500ms)
-      setTimeout(() => window.dispatchEvent(new Event('activity-logged')), 1500);
+      // Refresh goals, challenges, and alerts once after post-commit listeners finish
+      setTimeout(() => window.dispatchEvent(new Event('activity-logged')), 600);
       return newLog;
     } catch (err) {
       toast.error(formatError(err, 'Failed to save activity'));

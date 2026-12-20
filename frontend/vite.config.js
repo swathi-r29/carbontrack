@@ -26,20 +26,16 @@ export default defineConfig({
           if (id.includes('node_modules')) {
             if (id.includes('lottie-react') || id.includes('lottie-web')) return 'vendor-lottie';
             if (id.includes('recharts')) return 'vendor-charts';
+            if (id.includes('tesseract')) return 'vendor-ocr';
+            if (id.includes('jspdf') || id.includes('html2canvas')) return 'vendor-pdf';
+            if (id.includes('leaflet')) return 'vendor-maps';
             if (id.includes('react-hook-form')) return 'vendor-form';
             if (id.includes('lucide-react')) return 'vendor-icons';
             if (id.includes('zod')) return 'vendor-validation';
             if (id.includes('react-router-dom')) return 'vendor-router';
             return 'vendor';
           }
-
-          // Feature chunks — improves initial load by lazy loading
-          if (id.includes('/components/charts/')) return 'chunks-charts';
-          if (id.includes('/components/ui/')) return 'chunks-ui';
-          if (id.includes('/components/leaderboard/')) return 'chunks-leaderboard';
-          if (id.includes('/components/organisation/')) return 'chunks-organisation';
-          if (id.includes('/pages/')) return 'chunks-pages';
-          if (id.includes('/services/')) return 'chunks-services';
+          // Leave pages/components ungrouped so React.lazy() in AppRouter actually code-splits per route
         },
       },
     },

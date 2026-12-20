@@ -29,10 +29,19 @@ public class GeminiClientService {
 
     private final RestTemplate restTemplate;
     private final ObjectMapper objectMapper;
+    private volatile long geminiCooldownUntilMs = 0L;
 
     public GeminiClientService(RestTemplate restTemplate, ObjectMapper objectMapper) {
         this.restTemplate = restTemplate;
         this.objectMapper = objectMapper;
+    }
+
+    private boolean isGeminiInCooldown() {
+        return System.currentTimeMillis() < geminiCooldownUntilMs;
+    }
+
+    private void tripCooldown(long millis) {
+        geminiCooldownUntilMs = System.currentTimeMillis() + millis;
     }
 
     public String generateRecommendation(String prompt) {
@@ -77,7 +86,7 @@ public class GeminiClientService {
     }
 
     public String generateRecommendation(String prompt, String userMessage, String username, String email, Double totalEmissions, Double todayEmissions, List<ActivityLog> logs) {
-        if (!isApiKeyConfigured()) {
+        if (!isApiKeyConfigured() || isGeminiInCooldown()) {
             return getPersonalizedFallback(userMessage, username, email, totalEmissions, todayEmissions, logs);
         }
 
@@ -102,9 +111,12 @@ public class GeminiClientService {
             return extractGeminiText(responseStr);
 
         } catch (org.springframework.web.client.HttpStatusCodeException e) {
+            int code = e.getStatusCode().value();
+            tripCooldown((code == 400 || code == 401 || code == 403 || code == 404) ? 300_000L : 60_000L);
             System.out.println("Gemini API HTTP " + e.getStatusCode() + " (recommendation). Using personalized fallback.");
             return getPersonalizedFallback(userMessage, username, email, totalEmissions, todayEmissions, logs);
         } catch (Exception e) {
+            tripCooldown(60_000L);
             System.out.println("Gemini API unavailable (" + e.getClass().getSimpleName() + "). Using personalized fallback.");
             return getPersonalizedFallback(userMessage, username, email, totalEmissions, todayEmissions, logs);
         }
@@ -493,7 +505,7 @@ public class GeminiClientService {
                 + "User Environmental Context:\n"
                 + ((userContextSummary != null && !userContextSummary.isBlank()) ? userContextSummary : "User has started tracking activities on CarbonTrack.") + "\n\n";
 
-        if (!isApiKeyConfigured()) {
+        if (!isApiKeyConfigured() || isGeminiInCooldown()) {
             return getPersonalizedFallback(userMessage, username, email, totalEmissions, todayEmissions, logs);
         }
 
@@ -525,9 +537,12 @@ public class GeminiClientService {
             return extractGeminiText(responseStr);
 
         } catch (org.springframework.web.client.HttpStatusCodeException e) {
+            int code = e.getStatusCode().value();
+            tripCooldown((code == 400 || code == 401 || code == 403 || code == 404) ? 300_000L : 60_000L);
             System.err.println("Gemini Chat API HTTP " + e.getStatusCode() + ": " + e.getStatusText() + ". Using personalized fallback.");
             return getPersonalizedFallback(userMessage, username, email, totalEmissions, todayEmissions, logs);
         } catch (Exception e) {
+            tripCooldown(60_000L);
             System.err.println("Gemini Chat API call failed (" + e.getClass().getSimpleName() + "). Using personalized fallback.");
             return getPersonalizedFallback(userMessage, username, email, totalEmissions, todayEmissions, logs);
         }

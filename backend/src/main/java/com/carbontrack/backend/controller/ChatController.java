@@ -46,27 +46,23 @@ public class ChatController {
             return ResponseEntity.badRequest().body(errorResponse);
         }
 
-        // Fetch current user and their emissions data for different time windows
+        // Fetch current user and compute emissions in memory from a single query (avoids 2 extra DB round-trips)
         User currentUser = securityService.getCurrentUser();
         LocalDate today = LocalDate.now();
         LocalDate startOfMonth = today.withDayOfMonth(1);
 
-        Double todayEmissions = activityLogRepository.sumEmissionsByUserAndDateRange(currentUser.getId(), today, today);
-        if (todayEmissions == null) {
-            todayEmissions = 0.0;
-        }
-
-        Double monthEmissions = activityLogRepository.sumEmissionsByUserAndDateRange(currentUser.getId(), startOfMonth, today);
-        if (monthEmissions == null) {
-            monthEmissions = 0.0;
-        }
-
-        Double totalEmissions = activityLogRepository.sumTotalEmissionsByUserId(currentUser.getId());
-        if (totalEmissions == null) {
-            totalEmissions = 0.0;
-        }
-
         List<ActivityLog> logs = activityLogRepository.findByUserIdOrderByIdDesc(currentUser.getId());
+        double todayEmissions = 0.0;
+        double monthEmissions = 0.0;
+        double totalEmissions = 0.0;
+        for (ActivityLog log : logs) {
+            double e = log.getCalculatedEmissions() != null ? log.getCalculatedEmissions() : 0.0;
+            totalEmissions += e;
+            if (log.getLogDate() != null) {
+                if (today.equals(log.getLogDate())) todayEmissions += e;
+                if (!log.getLogDate().isBefore(startOfMonth) && !log.getLogDate().isAfter(today)) monthEmissions += e;
+            }
+        }
 
         // Format today's activities specifically
         StringBuilder todayLogsSummary = new StringBuilder();

@@ -52,8 +52,8 @@ public class GoalEvaluationService {
         this.emailService = emailService;
     }
 
-    // Run every minute for demonstration purposes (in prod, run daily at midnight)
-    @Scheduled(fixedDelay = 60000)
+    // Run every 5 minutes (also triggered immediately on ActivityLoggedEvent)
+    @Scheduled(fixedDelay = 300_000)
     @Transactional
     public void evaluateCompletedGoals() {
         log.info("Running goal evaluation and trajectory check...");

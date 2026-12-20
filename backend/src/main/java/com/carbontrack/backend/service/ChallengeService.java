@@ -200,7 +200,7 @@ public class ChallengeService {
 
     /* ── Scheduled evaluation ──────────────────────────────────── */
 
-    @Scheduled(fixedDelay = 60_000)
+    @Scheduled(fixedDelay = 300_000)
     @Transactional
     public void evaluateAllActiveUserChallenges() {
         List<UserChallenge> active = userChallengeRepository.findAll().stream()

@@ -340,33 +340,74 @@ public class LeaderboardController {
             "Earth Savior", "Community Leader", "Top Saver", "Eco Warrior"
         );
 
-        for (LeaderboardUserResponse ur : responseList) {
-            for (String badgeName : LEADERBOARD_BADGES) {
-                revokeLeaderboardBadge(ur.getUserId(), badgeName);
-            }
+        Map<String, Badge> badgeByName = new HashMap<>();
+        for (Badge b : allBadges) {
+            if (b.getName() != null) badgeByName.put(b.getName(), b);
         }
 
-        for (int i = 0; i < responseList.size(); i++) {
+        // Batch-remove stale leaderboard badges using already-fetched collections (eliminates N+1 DB storm)
+        List<UserBadge> badgesToDelete = new ArrayList<>();
+        for (UserBadge ub : allUserBadges) {
+            Badge b = badgeMap.get(ub.getBadgeId());
+            if (b != null && LEADERBOARD_BADGES.contains(b.getName())) {
+                badgesToDelete.add(ub);
+            }
+        }
+        Set<Long> rankedUserIds = responseList.stream().map(LeaderboardUserResponse::getUserId).collect(Collectors.toSet());
+        List<UserBadge> staleForRanked = badgesToDelete.stream()
+                .filter(ub -> rankedUserIds.contains(ub.getUserId()))
+                .collect(Collectors.toList());
+        if (!staleForRanked.isEmpty()) {
+            userBadgeRepository.deleteAll(staleForRanked);
+        }
+
+        // Award top-3 leaderboard badges without per-user findAll() queries
+        Map<String, Long> awardedKeyToId = new HashMap<>();
+        List<UserBadge> toAward = new ArrayList<>();
+        for (int i = 0; i < Math.min(3, responseList.size()); i++) {
             LeaderboardUserResponse ur = responseList.get(i);
             int rank = i + 1;
-            ur.setRank(rank);
-
             if (ur.getActivityCount() > 0) {
                 if (rank == 1) {
-                    awardBadgeIfMissing(ur.getUserId(), "Earth Savior", "Awarded to the #1 user on the global leaderboard.");
+                    queueBadgeAward(ur.getUserId(), "Earth Savior", "Awarded to the #1 user on the global leaderboard.", badgeByName, toAward, awardedKeyToId);
                     long achievedGoalCount = goalRepository.findByUserIdAndStatus(ur.getUserId(), "ACHIEVED").size();
                     if (achievedGoalCount >= 3) {
-                        awardBadgeIfMissing(ur.getUserId(), "Community Leader", "Ranked #1 on the leaderboard with 3 or more goals achieved.");
+                        queueBadgeAward(ur.getUserId(), "Community Leader", "Ranked #1 on the leaderboard with 3 or more goals achieved.", badgeByName, toAward, awardedKeyToId);
                     }
                 } else if (rank == 2) {
-                    awardBadgeIfMissing(ur.getUserId(), "Top Saver", "Awarded to the #2 user on the global leaderboard.");
+                    queueBadgeAward(ur.getUserId(), "Top Saver", "Awarded to the #2 user on the global leaderboard.", badgeByName, toAward, awardedKeyToId);
                 } else if (rank == 3) {
-                    awardBadgeIfMissing(ur.getUserId(), "Eco Warrior", "Awarded to the #3 user on the global leaderboard.");
+                    queueBadgeAward(ur.getUserId(), "Eco Warrior", "Awarded to the #3 user on the global leaderboard.", badgeByName, toAward, awardedKeyToId);
                 }
             }
         }
+        for (int i = 0; i < responseList.size(); i++) {
+            responseList.get(i).setRank(i + 1);
+        }
+        if (!toAward.isEmpty()) {
+            userBadgeRepository.saveAll(toAward);
+        }
 
         return responseList;
+    }
+
+    private void queueBadgeAward(Long userId, String badgeName, String description,
+                                 Map<String, Badge> badgeByName, List<UserBadge> toAward, Map<String, Long> seen) {
+        Badge badge = badgeByName.computeIfAbsent(badgeName, name -> {
+            Badge created = new Badge();
+            created.setName(name);
+            created.setDescription(description);
+            created.setTriggerType("LEADERBOARD");
+            created.setThreshold(0.0);
+            return badgeRepository.save(created);
+        });
+        String key = userId + ":" + badge.getId();
+        if (seen.putIfAbsent(key, badge.getId()) == null) {
+            UserBadge userBadge = new UserBadge();
+            userBadge.setUserId(userId);
+            userBadge.setBadgeId(badge.getId());
+            toAward.add(userBadge);
+        }
     }
 
     private CategoryStrength determineCategoryStrength(List<ActivityLog> logs) {
