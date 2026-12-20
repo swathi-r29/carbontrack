@@ -6,6 +6,7 @@ import { useTheme } from '@/context/ThemeContext';
 import { useDensity } from '@/context/DensityContext';
 import { Card, Button, Input, Badge, Alert, Tabs } from '@/components/ui';
 import { getMyProfile, updateMyProfile, uploadAvatar, changeUserPassword } from '@/api';
+import { resolveAssetUrl } from '@/config/env';
 import toast from 'react-hot-toast';
 
 function ProfileTab({ user }) {
@@ -98,7 +99,7 @@ function ProfileTab({ user }) {
         >
           {user?.avatarUrl ? (
             <img 
-              src={`http://localhost:8080${user.avatarUrl}`} 
+              src={resolveAssetUrl(user.avatarUrl)} 
               alt="Profile" 
               className={`h-24 w-24 rounded-full object-cover shadow-md ring-4 ring-green-50 dark:ring-green-900/30 ${uploadingAvatar ? 'opacity-50' : ''}`}
             />

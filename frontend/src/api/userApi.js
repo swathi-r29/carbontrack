@@ -1,7 +1,4 @@
 import axiosInstance from './axiosInstance';
-import axios from 'axios';
-import { env } from '@/config/env';
-import { getToken } from '@/utils/storage';
 
 /**
  * User API service
@@ -42,13 +39,11 @@ export async function updateMyProfile(data) {
 export async function uploadAvatar(file) {
   const formData = new FormData();
   formData.append('file', file);
-  
-  const token = getToken();
-  const response = await axios.post(`${env.api.baseURL}/api/users/me/avatar`, formData, {
+
+  const response = await axiosInstance.post('/users/me/avatar', formData, {
     headers: {
-      'Authorization': `Bearer ${token}`
-      // Not setting Content-Type lets the browser/axios automatically set multipart/form-data with the correct boundary
-    }
+      'Content-Type': undefined,
+    },
   });
   return response.data;
 }

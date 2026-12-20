@@ -97,6 +97,8 @@ export function createAxiosInstance() {
         const isAuthPage =
           window.location.pathname === '/' ||
           window.location.pathname.startsWith('/login') ||
+          window.location.pathname.startsWith('/admin-login') ||
+          window.location.pathname.startsWith('/admin/login') ||
           window.location.pathname.startsWith('/register') ||
           window.location.pathname.startsWith('/forgot-password') ||
           window.location.pathname.startsWith('/reset-password');
@@ -104,6 +106,7 @@ export function createAxiosInstance() {
         if (env.auth.autoLogoutOn401 && !isAuthEndpoint && !isAuthPage && !_redirectingTo401) {
           _redirectingTo401 = true;
           clearAuth();
+          setTimeout(() => { _redirectingTo401 = false; }, 3000);
           window.location.replace('/?reason=session_expired');
         }
       }
@@ -185,9 +188,12 @@ export function formatErrorMessage(error) {
   if (error.response) {
     const { status, data } = error.response;
 
-    // Custom error message from backend
+    // Custom error message from backend (supports both `message` and `error` keys)
     if (data?.message) {
       return data.message;
+    }
+    if (data?.error) {
+      return data.error;
     }
 
     // Status code based message

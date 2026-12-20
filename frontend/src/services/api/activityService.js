@@ -83,7 +83,7 @@ class ActivityService {
     formData.append('file', file);
     const { data } = await axiosInstance.post(API_ENDPOINTS.ACTIVITY_LOGS_SCAN, formData, {
       headers: {
-        'Content-Type': 'multipart/form-data',
+        'Content-Type': undefined,
       },
     });
     return data;

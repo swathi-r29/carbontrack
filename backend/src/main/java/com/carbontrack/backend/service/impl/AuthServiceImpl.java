@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import com.carbontrack.backend.dto.GoogleLoginRequest;
@@ -60,17 +61,20 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public AuthResponse register(RegisterRequest request) {
-        if (userRepository.findByEmail(request.getEmail()).isPresent()) {
-            throw new DuplicateResourceException("Email already registered: " + request.getEmail());
+        String normalizedEmail = request.getEmail().trim().toLowerCase(Locale.ROOT);
+        String normalizedUsername = request.getUsername().trim();
+        if (userRepository.findByEmail(normalizedEmail).isPresent()
+                || userRepository.findByEmailIgnoreCase(normalizedEmail).isPresent()) {
+            throw new DuplicateResourceException("Email already registered: " + normalizedEmail);
         }
-        if (userRepository.findByUsername(request.getUsername()).isPresent()) {
-            throw new DuplicateResourceException("Username already taken: " + request.getUsername());
+        if (userRepository.findByUsername(normalizedUsername).isPresent()) {
+            throw new DuplicateResourceException("Username already taken: " + normalizedUsername);
         }
 
         User user = new User();
-        user.setFullName(request.getFullName());
-        user.setUsername(request.getUsername());
-        user.setEmail(request.getEmail());
+        user.setFullName(request.getFullName().trim());
+        user.setUsername(normalizedUsername);
+        user.setEmail(normalizedEmail);
         user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
         
         // Registration is never a role-assignment workflow.
@@ -96,16 +100,19 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public AuthResponse registerOrganisation(OrganisationRegistrationRequest request) {
+        String normalizedWorkEmail = request.getWorkEmail().trim().toLowerCase(Locale.ROOT);
+        String normalizedUsername = request.getUsername().trim();
         if (organisationRepository.findByNameIgnoreCase(request.getOrganisationName()).isPresent())
             throw new DuplicateResourceException("Organisation name is already registered");
         if (organisationRepository.existsByCodeIgnoreCase(request.getOrganisationCode()))
             throw new DuplicateResourceException("Organisation code is already registered");
         if (organisationRepository.existsByOfficialEmailIgnoreCase(request.getOfficialEmail()))
             throw new DuplicateResourceException("Official organisation email is already registered");
-        if (userRepository.findByUsername(request.getUsername()).isPresent())
-            throw new DuplicateResourceException("Username already taken: " + request.getUsername());
-        if (userRepository.findByEmail(request.getWorkEmail()).isPresent())
-            throw new DuplicateResourceException("Email already registered: " + request.getWorkEmail());
+        if (userRepository.findByUsername(normalizedUsername).isPresent())
+            throw new DuplicateResourceException("Username already taken: " + normalizedUsername);
+        if (userRepository.findByEmail(normalizedWorkEmail).isPresent()
+                || userRepository.findByEmailIgnoreCase(normalizedWorkEmail).isPresent())
+            throw new DuplicateResourceException("Email already registered: " + normalizedWorkEmail);
 
         Organisation organisation = new Organisation();
         organisation.setName(request.getOrganisationName());
@@ -122,9 +129,9 @@ public class AuthServiceImpl implements AuthService {
         organisation = organisationRepository.save(organisation);
 
         User admin = new User();
-        admin.setFullName(request.getAdminFullName());
-        admin.setUsername(request.getUsername());
-        admin.setEmail(request.getWorkEmail());
+        admin.setFullName(request.getAdminFullName().trim());
+        admin.setUsername(normalizedUsername);
+        admin.setEmail(normalizedWorkEmail);
         admin.setJobTitle(request.getJobTitle());
         admin.setPasswordHash(passwordEncoder.encode(request.getPassword()));
         admin.setRole("ORG_ADMIN");
@@ -142,18 +149,20 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public AuthResponse login(LoginRequest request) {
+        String identifier = request.getEmail() != null ? request.getEmail().trim() : "";
         try {
             authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword())
+                    new UsernamePasswordAuthenticationToken(identifier, request.getPassword())
             );
         } catch (AuthenticationException ex) {
             throw new BadCredentialsException("Invalid email or password");
         }
 
-        User user = userRepository.findByEmailIgnoreCaseOrUsernameIgnoreCase(request.getEmail(), request.getEmail())
+        User user = userRepository.findByEmailIgnoreCaseOrUsernameIgnoreCase(identifier, identifier)
                 .orElseThrow(() -> new BadCredentialsException("Invalid email or password"));
 
-        String token = jwtUtil.generateToken(user);
+        boolean rememberMe = Boolean.TRUE.equals(request.getRememberMe());
+        String token = rememberMe ? jwtUtil.generateToken(user, true) : jwtUtil.generateToken(user);
         AuthResponse response = new AuthResponse(token, user.getId(), user.getUsername(), user.getRole());
         response.setOrganisationId(user.getOrganisation() != null ? user.getOrganisation().getId() : null);
         response.setStatus(user.getStatus());
@@ -183,13 +192,15 @@ public class AuthServiceImpl implements AuthService {
                 throw new BadCredentialsException("Email not provided by Google");
             }
             
+            String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
             // Organisation selection is mandatory, so OAuth only logs in an
             // account that completed the standard registration workflow.
-            User user = userRepository.findByEmail(email)
+            User user = userRepository.findByEmailIgnoreCase(normalizedEmail)
+                    .or(() -> userRepository.findByEmail(normalizedEmail))
                     .orElseThrow(() -> new BadCredentialsException(
                             "Register with an organisation before using Google sign-in"));
             
-            String token = jwtUtil.generateToken(user);
+            String token = jwtUtil.generateToken(user, true);
             AuthResponse authResponse = new AuthResponse(token, user.getId(), user.getUsername(), user.getRole());
             authResponse.setOrganisationId(user.getOrganisation() != null ? user.getOrganisation().getId() : null);
             return authResponse;

@@ -1,14 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useAuth } from '@/context/AuthContext';
-import { Leaf, Sparkles, X, Send, Loader2, User, RefreshCw } from 'lucide-react';
+import { Leaf, Sparkles, X, Send, Loader2, User } from 'lucide-react';
 import aiAssistantService from '@/services/api/aiAssistantService';
 
 export default function CarbonBotWidget() {
   const { t } = useTranslation();
-  const location = useLocation();
-  const { isAuthenticated, user } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState([
     {
@@ -139,7 +135,7 @@ export default function CarbonBotWidget() {
               </div>
               <div>
                 <h3 className="font-bold text-sm leading-tight flex items-center gap-1.5">
-                  CarbonBot <span className="text-[10px] bg-emerald-400/30 px-1.5 py-0.5 rounded-full font-medium">AI 2.5</span>
+                  CarbonBot <span className="text-[10px] bg-emerald-400/30 px-1.5 py-0.5 rounded-full font-medium">AI</span>
                 </h3>
                 <p className="text-[11px] text-emerald-100/90 font-medium">
                   {t('ai.sustainabilityCoach', { defaultValue: 'Sustainability & Eco Coach' })}

@@ -48,8 +48,9 @@ import axiosInstance from './axiosInstance';
  */
 export async function loginUser(credentials) {
   const { data } = await axiosInstance.post('/auth/login', {
-    email:    credentials.email,
-    password: credentials.password,
+    email:      credentials.email,
+    password:   credentials.password,
+    rememberMe: Boolean(credentials.rememberMe),
   });
   return data;
 }

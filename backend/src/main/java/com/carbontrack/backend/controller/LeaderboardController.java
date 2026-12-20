@@ -251,9 +251,11 @@ public class LeaderboardController {
         List<Badge> allBadges = badgeRepository.findAll();
 
         Map<Long, List<ActivityLog>> logsByUser = allLogs.stream()
+                .filter(l -> l.getUserId() != null)
                 .collect(Collectors.groupingBy(ActivityLog::getUserId));
 
         Map<Long, List<UserBadge>> userBadgesByUser = allUserBadges.stream()
+                .filter(ub -> ub.getUserId() != null)
                 .collect(Collectors.groupingBy(UserBadge::getUserId));
 
         Map<Long, Badge> badgeMap = allBadges.stream()
@@ -329,9 +331,9 @@ public class LeaderboardController {
             if (aActive && bActive) {
                 int cmp = Double.compare(a.getTotalCO2Saved(), b.getTotalCO2Saved());
                 if (cmp != 0) return cmp;
-                return a.getUsername().compareToIgnoreCase(b.getUsername());
+                return (a.getUsername() != null ? a.getUsername() : "").compareToIgnoreCase(b.getUsername() != null ? b.getUsername() : "");
             }
-            return a.getUsername().compareToIgnoreCase(b.getUsername());
+            return (a.getUsername() != null ? a.getUsername() : "").compareToIgnoreCase(b.getUsername() != null ? b.getUsername() : "");
         });
 
         final List<String> LEADERBOARD_BADGES = List.of(

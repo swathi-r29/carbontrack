@@ -18,7 +18,7 @@ import javax.sql.DataSource;
  * calculations aligned with the normal MySQL factor catalog.
  */
 @Component
-@Profile("dev")
+@Profile("!test")
 public class DevelopmentEmissionFactorInitializer implements ApplicationRunner {
 
     private final DataSource dataSource;
@@ -41,6 +41,7 @@ public class DevelopmentEmissionFactorInitializer implements ApplicationRunner {
                 new ClassPathResource("db/migration/V4__seed_emission_factors.sql"),
                 new ClassPathResource("db/migration/V5__seed_all_frontend_emission_factors.sql")
         );
+        populator.setSqlScriptEncoding("UTF-8");
         populator.execute(dataSource);
     }
 }

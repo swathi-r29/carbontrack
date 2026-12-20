@@ -17,6 +17,27 @@ import { TOKEN_KEY, USER_KEY, REMEMBER_KEY } from '@/constants/api';
 /* ─── Token ──────────────────────────────────────────────────── */
 
 /**
+ * Decode JWT `exp` claim and determine whether the token is expired
+ * (or within a 30-second expiry buffer). Returns true for malformed tokens.
+ * @param {string|null} token
+ * @returns {boolean}
+ */
+export function isTokenExpired(token) {
+  if (!token || typeof token !== 'string') return true;
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return true;
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+    const payload = JSON.parse(atob(padded));
+    if (!payload || typeof payload.exp !== 'number') return false;
+    return Date.now() >= payload.exp * 1000 - 30_000;
+  } catch {
+    return true;
+  }
+}
+
+/**
  * Persist the JWT access token.
  * @param {string}  token
  * @param {boolean} remember  — true → localStorage, false → sessionStorage
@@ -26,6 +47,8 @@ export function saveToken(token, remember = false) {
   localStorage.removeItem(TOKEN_KEY);
   sessionStorage.removeItem(TOKEN_KEY);
 
+  if (!token) return;
+
   if (remember) {
     localStorage.setItem(TOKEN_KEY, token);
   } else {
@@ -33,13 +56,23 @@ export function saveToken(token, remember = false) {
   }
 }
 
-/** Retrieve the JWT access token from either storage. */
+/** Retrieve the JWT access token if present and not expired. */
 export function getToken() {
-  return (
+  const token =
     localStorage.getItem(TOKEN_KEY) ??
     sessionStorage.getItem(TOKEN_KEY) ??
-    null
-  );
+    null;
+
+  if (!token) return null;
+
+  if (isTokenExpired(token)) {
+    localStorage.removeItem(TOKEN_KEY);
+    sessionStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
+    return null;
+  }
+
+  return token;
 }
 
 /** Remove the JWT access token from both storages. */

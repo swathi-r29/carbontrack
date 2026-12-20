@@ -87,12 +87,15 @@ public class GoogleAuthController {
                 logger.warn("Google email is not verified for user: {}", email);
             }
             
-            // Find existing user or create new one
-            User user = userRepository.findByEmail(email)
-                .orElseGet(() -> createIndividualGoogleUser(email, name, picture));
+            String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
+
+            // Find existing user (case-insensitive) or create new one
+            User user = userRepository.findByEmailIgnoreCase(normalizedEmail)
+                .or(() -> userRepository.findByEmail(normalizedEmail))
+                .orElseGet(() -> createIndividualGoogleUser(normalizedEmail, name, picture));
             
-            // Generate JWT token
-            String token = jwtUtil.generateToken(user);
+            // Generate persistent JWT token for Google sign-in
+            String token = jwtUtil.generateToken(user, true);
             
             logger.info("Google authentication successful for user: {}", email);
             
@@ -164,12 +167,14 @@ public class GoogleAuthController {
         }
 
         // Organisation selection is mandatory; OAuth is login-only.
-        User user = userRepository.findByEmail(email)
+        String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
+        User user = userRepository.findByEmailIgnoreCase(normalizedEmail)
+            .or(() -> userRepository.findByEmail(normalizedEmail))
             .orElseThrow(() -> new IllegalArgumentException(
                 "Register with an organisation before using Google sign-in"));
 
         // Generate JWT token
-        String token = jwtUtil.generateToken(user);
+        String token = jwtUtil.generateToken(user, true);
 
         return ResponseEntity.ok(new AuthResponse(
             token,
@@ -191,13 +196,16 @@ public class GoogleAuthController {
         }
 
         String email = principal.getAttribute("email");
-        User user = userRepository.findByEmail(email).orElse(null);
+        String normalizedEmail = email != null ? email.trim().toLowerCase(Locale.ROOT) : "";
+        User user = userRepository.findByEmailIgnoreCase(normalizedEmail)
+            .or(() -> userRepository.findByEmail(normalizedEmail))
+            .orElse(null);
 
         if (user == null) {
             return ResponseEntity.notFound().build();
         }
 
-        String token = jwtUtil.generateToken(user);
+        String token = jwtUtil.generateToken(user, true);
 
         return ResponseEntity.ok(new AuthResponse(
             token,

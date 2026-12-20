@@ -5,6 +5,7 @@ import { Menu, Sun, Moon, Bell, LogOut, ChevronDown, Search, Settings, UserCircl
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
 import { useAlerts } from '@/context/AlertContext';
+import { resolveAssetUrl } from '@/config/env';
 import NotificationDrawer from '@/components/notifications/NotificationDrawer';
 
 export default function TopBar({ onMenuClick, title, hasScrolled }) {
@@ -171,7 +172,7 @@ export default function TopBar({ onMenuClick, title, hasScrolled }) {
           >
             <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-green-500 to-teal-500 text-white text-xs font-bold uppercase overflow-hidden">
               {user?.avatarUrl ? (
-                <img src={`http://localhost:8080${user.avatarUrl}`} alt="Profile" className="h-full w-full object-cover" />
+                <img src={resolveAssetUrl(user.avatarUrl)} alt="Profile" className="h-full w-full object-cover" />
               ) : (
                 user?.username?.charAt(0) ?? 'U'
               )}

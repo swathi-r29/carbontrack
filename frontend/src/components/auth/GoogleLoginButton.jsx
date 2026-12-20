@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
 import { useAuth } from '@/context/AuthContext';
 import { env } from '@/config/env';
 
@@ -41,26 +42,25 @@ export default function GoogleLoginButton() {
       scope: 'email profile',
       callback: async (tokenResponse) => {
         if (tokenResponse && tokenResponse.access_token) {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), env.api.timeout || 120000);
           try {
             // Send to backend
             // Keep API calls same-origin in development. Vite proxies /api to
             // the backend, which avoids localhost/127.0.0.1 CORS mismatches.
             const apiBase = env.api.baseURL.replace(/\/$/, '');
             const result = await fetch(`${apiBase}/api/auth/google/verify`, {
-
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ token: tokenResponse.access_token }),
+              signal: controller.signal,
             });
-
 
             if (!result.ok) {
               const problem = await result.json().catch(() => null);
-              const detail = problem?.message || problem?.username || problem?.error || `Backend returned HTTP ${result.status}`;
+              const detail = problem?.message || problem?.error || problem?.username || `Backend returned HTTP ${result.status}`;
               throw new Error(detail);
             }
-
-
 
             const data = await result.json();
             // Google sign-in is persistent until the user explicitly logs out.
@@ -71,7 +71,12 @@ export default function GoogleLoginButton() {
             navigate(destination);
           } catch (error) {
             console.error('Google Sign-In Error:', error);
-            alert(error.message || 'Failed to sign in with Google');
+            const msg = error?.name === 'AbortError'
+              ? 'Server is waking up or timed out. Please try Google Sign-In again in a moment.'
+              : (error.message || 'Failed to sign in with Google');
+            toast.error(msg);
+          } finally {
+            clearTimeout(timer);
           }
         }
       },

@@ -6,7 +6,6 @@ import Sidebar from './Sidebar';
 import TopBar from './TopBar';
 import BottomNav from './BottomNav';
 import ErrorBoundary from '@/components/errors/ErrorBoundary';
-import ChatbotWidget from '@/components/chat/ChatbotWidget';
 import DataNodeGrid from '@/components/landing/DataNodeGrid';
 
 export default function DashboardLayout() {
@@ -61,9 +60,6 @@ export default function DashboardLayout() {
 
       {/* Mobile bottom nav */}
       <BottomNav />
-
-      {/* Global AI Chatbot */}
-      <ChatbotWidget />
 
       <Toaster
         position="top-right"

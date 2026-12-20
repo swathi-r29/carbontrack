@@ -43,8 +43,41 @@ public class GeminiClientService {
         return generateRecommendation(prompt, userMessage, username, email, totalEmissions, 0.0, logs);
     }
 
+    private boolean isApiKeyConfigured() {
+        if (geminiApiKey == null || geminiApiKey.isBlank()) {
+            return false;
+        }
+        String lower = geminiApiKey.trim().toLowerCase();
+        return lower.length() >= 10
+                && !lower.contains("your-gemini")
+                && !lower.contains("your_api_key")
+                && !lower.contains("placeholder")
+                && !lower.contains("gemini_api_key")
+                && !lower.contains("dummy-test-key");
+    }
+
+    private String extractGeminiText(String responseStr) throws Exception {
+        if (responseStr == null || responseStr.isBlank()) {
+            throw new IllegalStateException("Empty response from Gemini API");
+        }
+        JsonNode root = objectMapper.readTree(responseStr);
+        JsonNode candidates = root.path("candidates");
+        if (!candidates.isArray() || candidates.isEmpty()) {
+            throw new IllegalStateException("No candidates returned from Gemini API");
+        }
+        JsonNode parts = candidates.get(0).path("content").path("parts");
+        if (!parts.isArray() || parts.isEmpty()) {
+            throw new IllegalStateException("No content parts returned from Gemini API");
+        }
+        String text = parts.get(0).path("text").asText("");
+        if (text.isBlank()) {
+            throw new IllegalStateException("Blank text returned from Gemini API");
+        }
+        return text;
+    }
+
     public String generateRecommendation(String prompt, String userMessage, String username, String email, Double totalEmissions, Double todayEmissions, List<ActivityLog> logs) {
-        if (geminiApiKey == null || geminiApiKey.isBlank() || geminiApiKey.contains("your") || geminiApiKey.contains("placeholder") || geminiApiKey.length() < 10) {
+        if (!isApiKeyConfigured()) {
             return getPersonalizedFallback(userMessage, username, email, totalEmissions, todayEmissions, logs);
         }
 
@@ -63,20 +96,13 @@ public class GeminiClientService {
 
             HttpEntity<Map<String, Object>> request = new HttpEntity<>(requestBody, headers);
 
-            String url = geminiApiUrl + "?key=" + geminiApiKey;
+            String url = geminiApiUrl + "?key=" + geminiApiKey.trim();
             String responseStr = restTemplate.postForObject(url, request, String.class);
 
-            JsonNode root = objectMapper.readTree(responseStr);
-            return root.path("candidates")
-                    .get(0)
-                    .path("content")
-                    .path("parts")
-                    .get(0)
-                    .path("text")
-                    .asText();
+            return extractGeminiText(responseStr);
 
         } catch (Exception e) {
-            System.out.println("Gemini API Rate Limit (HTTP 429/Quota). Using intelligent personalized fallback.");
+            System.out.println("Gemini API unavailable (" + e.getClass().getSimpleName() + "). Using personalized fallback.");
             return getPersonalizedFallback(userMessage, username, email, totalEmissions, todayEmissions, logs);
         }
     }
@@ -343,8 +369,7 @@ public class GeminiClientService {
                 + "- Kashmiri Pulao / Biryani Rice -> category='food', activityType='vegetables', amount=0.4, unit='kg'\n"
                 + "- Baby Corn / Chilli Paneer / Veg -> category='food', activityType='vegetables', amount=0.3, unit='kg'";
 
-        if (geminiApiKey == null || geminiApiKey.contains("your_api_key_here") || geminiApiKey.contains("GEMINI_API_KEY")) {
-            System.err.println("Gemini API key is unconfigured or placeholder. Using automatic receipt fallback parser.");
+        if (!isApiKeyConfigured()) {
             return getFallbackScanResponse(originalFilename);
         }
 
@@ -370,17 +395,10 @@ public class GeminiClientService {
 
             HttpEntity<Map<String, Object>> request = new HttpEntity<>(requestBody, headers);
 
-            String url = geminiApiUrl + "?key=" + geminiApiKey;
+            String url = geminiApiUrl + "?key=" + geminiApiKey.trim();
             String responseStr = restTemplate.postForObject(url, request, String.class);
 
-            JsonNode root = objectMapper.readTree(responseStr);
-            String rawText = root.path("candidates")
-                    .get(0)
-                    .path("content")
-                    .path("parts")
-                    .get(0)
-                    .path("text")
-                    .asText();
+            String rawText = extractGeminiText(responseStr);
 
             String cleanJson = rawText.replaceAll("```json", "").replaceAll("```", "").trim();
             JsonNode jsonNode = objectMapper.readTree(cleanJson);
@@ -454,6 +472,17 @@ public class GeminiClientService {
     }
 
     public String generateChatResponse(String userMessage, java.util.List<com.carbontrack.backend.dto.ChatMessageRequest.ChatTurn> history, String userContextSummary) {
+        return generateChatResponse(userMessage, history, userContextSummary, null, null, null, 0.0, null);
+    }
+
+    public String generateChatResponse(String userMessage,
+                                       java.util.List<com.carbontrack.backend.dto.ChatMessageRequest.ChatTurn> history,
+                                       String userContextSummary,
+                                       String username,
+                                       String email,
+                                       Double totalEmissions,
+                                       Double todayEmissions,
+                                       List<ActivityLog> logs) {
         String systemInstruction = "You are CarbonBot, an encouraging, knowledgeable AI Sustainability Assistant for CarbonTrack (an environmental impact tracking app). "
                 + "Your job is to answer user questions about carbon emissions, climate action, green living, and personal sustainability. "
                 + "Keep your answers clear, practical, friendly, and structured with bold points (**Heading**) and bullet lists. "
@@ -461,9 +490,8 @@ public class GeminiClientService {
                 + "User Environmental Context:\n"
                 + ((userContextSummary != null && !userContextSummary.isBlank()) ? userContextSummary : "User has started tracking activities on CarbonTrack.") + "\n\n";
 
-        if (geminiApiKey == null || geminiApiKey.contains("your_api_key_here") || geminiApiKey.contains("GEMINI_API_KEY")) {
-            return "Hello! I am CarbonBot, your AI Sustainability Coach. "
-                 + "To reduce your carbon footprint today: 🚲 Try cycling or public transit, 🥦 eat a plant-forward meal, and 🔌 unplug idle electronics!";
+        if (!isApiKeyConfigured()) {
+            return getPersonalizedFallback(userMessage, username, email, totalEmissions, todayEmissions, logs);
         }
 
         try {
@@ -471,29 +499,31 @@ public class GeminiClientService {
             headers.setContentType(MediaType.APPLICATION_JSON);
 
             List<Map<String, Object>> contents = new ArrayList<>();
-            Map<String, Object> systemPart = Map.of("text", systemInstruction + "User Question: " + userMessage);
-            contents.add(Map.of("role", "user", "parts", List.of(systemPart)));
+            if (history != null && !history.isEmpty()) {
+                int start = Math.max(0, history.size() - 10);
+                for (int i = start; i < history.size(); i++) {
+                    com.carbontrack.backend.dto.ChatMessageRequest.ChatTurn turn = history.get(i);
+                    if (turn == null || turn.getText() == null || turn.getText().isBlank()) continue;
+                    String role = "model".equalsIgnoreCase(turn.getRole()) ? "model" : "user";
+                    contents.add(Map.of("role", role, "parts", List.of(Map.of("text", turn.getText()))));
+                }
+            }
+            Map<String, Object> currentPart = Map.of("text", systemInstruction + "User Question: " + userMessage);
+            contents.add(Map.of("role", "user", "parts", List.of(currentPart)));
 
             Map<String, Object> requestBody = new HashMap<>();
             requestBody.put("contents", contents);
 
             HttpEntity<Map<String, Object>> request = new HttpEntity<>(requestBody, headers);
 
-            String url = geminiApiUrl + "?key=" + geminiApiKey;
+            String url = geminiApiUrl + "?key=" + geminiApiKey.trim();
             String responseStr = restTemplate.postForObject(url, request, String.class);
 
-            JsonNode root = objectMapper.readTree(responseStr);
-            return root.path("candidates")
-                    .get(0)
-                    .path("content")
-                    .path("parts")
-                    .get(0)
-                    .path("text")
-                    .asText();
+            return extractGeminiText(responseStr);
 
         } catch (Exception e) {
-            System.err.println("Gemini Chat API call failed: " + e.getMessage());
-            return "I am experiencing high traffic right now. Quick Sustainability Tip: Switching to LED bulbs and taking public transport twice a week can save over 250 kg of CO₂ annually!";
+            System.err.println("Gemini Chat API call failed (" + e.getClass().getSimpleName() + "). Using personalized fallback.");
+            return getPersonalizedFallback(userMessage, username, email, totalEmissions, todayEmissions, logs);
         }
     }
 }

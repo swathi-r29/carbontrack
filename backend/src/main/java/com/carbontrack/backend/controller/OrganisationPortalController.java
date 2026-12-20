@@ -50,7 +50,7 @@ public class OrganisationPortalController {
 
         List<ActivityLog> logs = activities.findAll().stream()
                 .filter(log -> allUserIds.contains(log.getUserId()))
-                .sorted(Comparator.comparing(ActivityLog::getLogDate).reversed())
+                .sorted(Comparator.comparing(ActivityLog::getLogDate, Comparator.nullsLast(Comparator.naturalOrder())).reversed())
                 .toList();
         List<Goal> organisationGoals = goals.findAll().stream()
                 .filter(g -> admin.getId().equals(g.getUserId()) || (g.getOrganisationManaged() != null && g.getOrganisationManaged() && allUserIds.contains(g.getUserId())))
@@ -76,7 +76,7 @@ public class OrganisationPortalController {
         double previousMonth = sum(logs, previousStart, monthStart.minusDays(1));
         double reduction = previousMonth == 0 ? 0 : ((previousMonth-currentMonth)/previousMonth)*100;
         long participants = members.stream().filter(member -> logs.stream().anyMatch(log -> member.getId().equals(log.getUserId())
-                && !log.getLogDate().isBefore(monthStart))).count();
+                && log.getLogDate() != null && !log.getLogDate().isBefore(monthStart))).count();
         double participation = members.isEmpty() ? 0 : participants*100.0/members.size();
 
         List<Map<String,Object>> employeeRows = members.stream().map(member -> employee(member, logs, organisationGoals))
@@ -341,7 +341,7 @@ public class OrganisationPortalController {
 
     private Map<String,Object> employee(User u,List<ActivityLog> logs,List<Goal> allGoals){
         double monthly=logs.stream().filter(l->u.getId().equals(l.getUserId())&&
-            !l.getLogDate().isBefore(LocalDate.now().withDayOfMonth(1))).mapToDouble(this::emission).sum();
+            l.getLogDate()!=null && !l.getLogDate().isBefore(LocalDate.now().withDayOfMonth(1))).mapToDouble(this::emission).sum();
         long count=logs.stream().filter(l->u.getId().equals(l.getUserId())).count();
         double score=Math.max(0,100-monthly);
         double progress = (allGoals == null || allGoals.isEmpty() || count == 0) ? 0.0 :
@@ -361,7 +361,7 @@ public class OrganisationPortalController {
         m.put("role",u.getRole());
         m.put("carbonSaved",round(Math.max(0,100-monthly)));m.put("badge",score>80?"Eco Champion":score>60?"Green Starter":"Participant");m.put("trend",monthly<50?"down":"up");return m;}
     private List<Map<String,Object>> monthly(List<ActivityLog> logs){List<Map<String,Object>> out=new ArrayList<>();for(int i=11;i>=0;i--){LocalDate d=LocalDate.now().minusMonths(i);
-        double v=logs.stream().filter(l->l.getLogDate().getYear()==d.getYear()&&l.getLogDate().getMonth()==d.getMonth()).mapToDouble(this::emission).sum();
+        double v=logs.stream().filter(l->l.getLogDate()!=null && l.getLogDate().getYear()==d.getYear()&&l.getLogDate().getMonth()==d.getMonth()).mapToDouble(this::emission).sum();
         out.add(Map.of("month",d.getMonth().getDisplayName(TextStyle.SHORT,Locale.ENGLISH),"emissions",round(v)));}return out;}
     private List<Map<String,Object>> weekly(List<ActivityLog> logs){List<Map<String,Object>> out=new ArrayList<>();for(int i=6;i>=0;i--){LocalDate d=LocalDate.now().minusDays(i);
         double v=logs.stream().filter(l->d.equals(l.getLogDate())).mapToDouble(this::emission).sum();out.add(Map.of("day",d.getDayOfWeek().getDisplayName(TextStyle.SHORT,Locale.ENGLISH),"emissions",round(v)));}return out;}
@@ -370,11 +370,11 @@ public class OrganisationPortalController {
     private List<Map<String,Object>> departments(List<User> members,List<ActivityLog> logs){return members.stream().collect(Collectors.groupingBy(u->value(u.getDepartment()).isBlank()?"Unassigned":u.getDepartment()))
         .entrySet().stream().map(e->{Set<Long> ids=e.getValue().stream().map(User::getId).collect(Collectors.toSet());double total=logs.stream().filter(l->ids.contains(l.getUserId())).mapToDouble(this::emission).sum();
         return Map.<String,Object>of("department",e.getKey(),"emissions",round(total),"employees",e.getValue().size());}).toList();}
-    private Map<String,Object> activity(ActivityLog l,User u){Map<String,Object> row=new LinkedHashMap<>();row.put("id",l.getId());row.put("date",l.getLogDate().toString());
+    private Map<String,Object> activity(ActivityLog l,User u){Map<String,Object> row=new LinkedHashMap<>();row.put("id",l.getId());row.put("date",l.getLogDate()==null?"":l.getLogDate().toString());
         row.put("employee",u==null?"Unknown":value(u.getFullName()));row.put("category",value(l.getCategory()));row.put("activity",value(l.getActivityType()));
         row.put("quantity",l.getAmount());row.put("unit",value(l.getUnit()));row.put("emission",round(emission(l)));row.put("notes",value(l.getNotes()));
         row.put("verificationStatus",value(l.getVerificationStatus()).isBlank()?"PENDING":l.getVerificationStatus());row.put("verifiedAt",l.getVerifiedAt());return row;}
-    private double sum(List<ActivityLog> logs,LocalDate from,LocalDate to){return logs.stream().filter(l->!l.getLogDate().isBefore(from)&&!l.getLogDate().isAfter(to)).mapToDouble(this::emission).sum();}
+    private double sum(List<ActivityLog> logs,LocalDate from,LocalDate to){return logs.stream().filter(l->l.getLogDate()!=null && !l.getLogDate().isBefore(from)&&!l.getLogDate().isAfter(to)).mapToDouble(this::emission).sum();}
     private double emission(ActivityLog l){return l.getCalculatedEmissions()==null?0:l.getCalculatedEmissions();}
     private double round(double v){return Math.round(v*100.0)/100.0;} private String value(String v){return v==null?"":v;}
     private void set(Map<String,Object>b,String k,java.util.function.Consumer<String>s){if(b.get(k)!=null)s.accept(b.get(k).toString().trim());}

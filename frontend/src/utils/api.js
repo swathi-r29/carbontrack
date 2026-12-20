@@ -140,7 +140,7 @@ export const api = {
         body = { energySource: activityType, kwhConsumed: qty, logDate };
         break;
       case 'food':
-        body = { mealType: activityType, servings: qty, logDate };
+        body = { mealType: activityType, amount: qty, unit: unit || 'servings', logDate };
         break;
       case 'shopping':
         body = { productCategory: activityType, spendAmount: qty, currency: unit || 'USD', logDate };

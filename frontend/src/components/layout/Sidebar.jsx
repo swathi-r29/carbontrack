@@ -5,6 +5,7 @@ import {
   Settings, Leaf, ShieldCheck, TrendingDown, Lightbulb, Trophy, Building2, Flag, Users, Navigation, HeartHandshake, Home, Award,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { resolveAssetUrl } from '@/config/env';
 
 export default function Sidebar({ isOpen, onClose }) {
   const { t } = useTranslation();
@@ -81,7 +82,7 @@ export default function Sidebar({ isOpen, onClose }) {
         <div className="mx-3 mt-4 mb-2 flex items-center gap-2.5 rounded-xl bg-white/70 dark:bg-[#0e271c]/60 border border-emerald-200/60 dark:border-[#1E4432]/50 px-3 py-2.5 shadow-sm">
           <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-green-700 text-white text-xs font-bold uppercase overflow-hidden">
             {user?.avatarUrl ? (
-              <img src={`http://localhost:8080${user.avatarUrl}`} alt="Profile" className="h-full w-full object-cover" />
+              <img src={resolveAssetUrl(user.avatarUrl)} alt="Profile" className="h-full w-full object-cover" />
             ) : (
               user?.username?.charAt(0) ?? 'U'
             )}

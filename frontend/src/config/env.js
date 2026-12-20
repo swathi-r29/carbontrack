@@ -90,7 +90,7 @@ export const env = {
   api: {
     // Base URL without /api suffix (Axios instance adds it)
     baseURL: resolveApiBaseUrl(),
-    timeout: getNumberEnv('VITE_API_TIMEOUT', 15000),
+    timeout: getNumberEnv('VITE_API_TIMEOUT', 120000),
     debugAPI: getBooleanEnv('VITE_DEBUG_API', false),
   },
 
@@ -168,5 +168,15 @@ export function validateEnv() {
 
 // Validate on module load
 validateEnv();
+
+export function resolveAssetUrl(url) {
+  if (!url || typeof url !== 'string') return '';
+  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:') || url.startsWith('blob:')) {
+    return url;
+  }
+  const base = (env.api.baseURL || '').replace(/\/$/, '');
+  const path = url.startsWith('/') ? url : `/${url}`;
+  return `${base}${path}`;
+}
 
 export default env;

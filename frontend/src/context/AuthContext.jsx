@@ -19,6 +19,7 @@ import {
   useCallback, useMemo, useEffect,
 } from 'react';
 import { loginUser, registerUser, registerOrganisation } from '@/api/authApi';
+import { env } from '@/config/env';
 import {
   saveToken, saveUser, clearAuth,
   getToken, getUser,
@@ -33,9 +34,12 @@ export function AuthProvider({ children }) {
   const [user,           setUser]           = useState(() => getUser());
   const [isInitialising, setIsInitialising] = useState(true);
 
-  // One-time hydration flag — prevents flash of unauthenticated UI
+  // One-time hydration flag & silent backend pre-warm (wakes Render free tier before user clicks Sign In)
   useEffect(() => {
     setIsInitialising(false);
+    if (!token && env.api.baseURL) {
+      fetch(`${env.api.baseURL}/api/organisations/public`, { method: 'GET' }).catch(() => {});
+    }
   }, []);
 
   // Fetch full profile (badges, avatar) when token is present
@@ -84,7 +88,10 @@ export function AuthProvider({ children }) {
 
   /* ── helpers ───────────────────────────────────────────────── */
   const applyAuth = useCallback((authResponse, remember = false) => {
-    const { accessToken, userId, username, role, organisationId } = authResponse;
+    const { accessToken, userId, username, role, organisationId } = authResponse || {};
+    if (!accessToken) {
+      throw new Error(authResponse?.message || authResponse?.error || 'Authentication failed: missing access token');
+    }
     saveToken(accessToken, remember);
     const userInfo = { userId, username, role, organisationId };
     saveUser(userInfo);
@@ -94,7 +101,7 @@ export function AuthProvider({ children }) {
 
   /* ── login ─────────────────────────────────────────────────── */
   const login = useCallback(async ({ email, password, rememberMe = false }) => {
-    const data = await loginUser({ email, password });
+    const data = await loginUser({ email, password, rememberMe });
     applyAuth(data, rememberMe);
 
     // Persist or clear remembered email based on checkbox

@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 @Component
-@Profile("dev")
+@Profile("!test")
 public class DevelopmentAdminInitializer implements ApplicationRunner {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -40,11 +40,11 @@ public class DevelopmentAdminInitializer implements ApplicationRunner {
         if (admin.getId() == null) {
             admin.setEmail(adminEmail.trim().toLowerCase());
             admin.setUsername(uniqueUsername("system_admin"));
+            admin.setPasswordHash(passwordEncoder.encode(adminPassword));
+            admin.setRole("ADMIN");
+            admin.setStatus("ACTIVE");
+            userRepository.save(admin);
         }
-        admin.setPasswordHash(passwordEncoder.encode(adminPassword));
-        admin.setRole("ADMIN");
-        admin.setStatus("ACTIVE");
-        userRepository.save(admin);
     }
 
     private String uniqueUsername(String base) {

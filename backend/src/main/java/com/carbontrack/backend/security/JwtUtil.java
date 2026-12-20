@@ -17,16 +17,24 @@ public class JwtUtil {
     @Value("${jwt.secret}")
     private String secret;
 
-    @Value("${jwt.expiration}")
+    @Value("${jwt.expiration:604800000}")
     private long expiration;
+
+    @Value("${jwt.remember-expiration:2592000000}")
+    private long rememberExpiration;
 
     private SecretKey getSigningKey() {
         return Keys.hmacShaKeyFor(secret.getBytes());
     }
 
     public String generateToken(User user) {
+        return generateToken(user, false);
+    }
+
+    public String generateToken(User user, boolean rememberMe) {
         Date now = new Date();
-        Date expiry = new Date(now.getTime() + expiration);
+        long ttl = rememberMe ? rememberExpiration : expiration;
+        Date expiry = new Date(now.getTime() + ttl);
 
         return Jwts.builder()
                 .subject(user.getEmail())
@@ -57,7 +65,8 @@ public class JwtUtil {
     }
 
     public boolean isTokenValid(String token, String email) {
-        return extractUsername(token).equals(email) && !isTokenExpired(token);
+        String subject = extractUsername(token);
+        return subject != null && email != null && subject.equalsIgnoreCase(email) && !isTokenExpired(token);
     }
 
     private boolean isTokenExpired(String token) {

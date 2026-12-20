@@ -35,15 +35,26 @@ export function formatError(error, fallback = 'Something went wrong. Please try 
   if (error.response) {
     const { status, data } = error.response;
 
-    // Spring Boot validation errors (400 with field errors)
+    // Spring Boot validation errors (400 with field errors or flat field map)
     if (status === 400 && data?.errors) {
       const errors = Object.values(data.errors);
       return Array.isArray(errors) ? errors.join(', ') : errors;
     }
 
-    // Backend error message
+    // Backend error message (supports both `message` and `error` keys)
     if (data?.message && typeof data.message === 'string') {
       return data.message;
+    }
+    if (data?.error && typeof data.error === 'string') {
+      return data.error;
+    }
+
+    // Flat validation error map from GlobalExceptionHandler (e.g. { email: "...", password: "..." })
+    if (status === 400 && data && typeof data === 'object' && !Array.isArray(data)) {
+      const fieldMessages = Object.values(data).filter((v) => typeof v === 'string');
+      if (fieldMessages.length > 0) {
+        return fieldMessages.join(', ');
+      }
     }
 
     // Plain text response
@@ -58,9 +69,9 @@ export function formatError(error, fallback = 'Something went wrong. Please try 
   // Network or request error (no response received)
   if (error.request && !error.response) {
     if (error.code === 'ECONNABORTED') {
-      return 'Request timed out. Please check your connection and try again.';
+      return 'Server is waking up or request timed out. Please wait a moment and try again.';
     }
-    return 'Cannot reach the server. Please check your connection.';
+    return 'Cannot reach the server. Please check your connection and try again.';
   }
 
   // Generic JavaScript error
