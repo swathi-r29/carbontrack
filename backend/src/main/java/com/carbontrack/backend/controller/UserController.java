@@ -51,6 +51,17 @@ public class UserController {
         return ResponseEntity.ok(userService.updateProfile(request));
     }
 
+    @PutMapping("/language")
+    public ResponseEntity<java.util.Map<String, String>> updateLanguage(@RequestBody java.util.Map<String, String> body) {
+        String lang = com.carbontrack.backend.service.EmailLocalizer.normalize(body != null ? body.get("language") : "en");
+        User currentUser = securityService.getCurrentUser();
+        currentUser.setSustainabilityPreferences(
+                com.carbontrack.backend.service.EmailLocalizer.withLanguage(currentUser.getSustainabilityPreferences(), lang)
+        );
+        userRepository.save(currentUser);
+        return ResponseEntity.ok(java.util.Map.of("language", lang));
+    }
+
     @PostMapping("/change-password")
     public ResponseEntity<Void> changePassword(@RequestBody java.util.Map<String, String> body) {
         try {

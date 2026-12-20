@@ -289,8 +289,13 @@ public class ChallengeService {
             alert.setMessage(msg);
             alert.setIsRead(false);
             alertRepository.save(alert);
-            userRepository.findById(userId).ifPresent(user ->
-                    emailService.sendNotificationAlertEmail(user.getEmail(), "Challenge Completed: " + challenge.getTitle(), msg));
+            userRepository.findById(userId).ifPresent(user -> {
+                String lang = EmailLocalizer.extractLanguage(user);
+                EmailLocalizer.EmailCopy c = EmailLocalizer.forLang(lang);
+                String locSubject = String.format(c.challengeSubject(), challenge.getTitle());
+                String locBody = String.format(c.challengeBody(), challenge.getTitle(), challenge.getXpReward() != null ? challenge.getXpReward() : 0);
+                emailService.sendNotificationAlertEmail(user.getEmail(), locSubject, locBody, lang);
+            });
         } catch (Exception e) {
             log.warn("Failed to notify challenge completion for user {}: {}", userId, e.getMessage());
         }

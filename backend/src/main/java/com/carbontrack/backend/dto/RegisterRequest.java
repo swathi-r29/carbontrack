@@ -22,6 +22,7 @@ public class RegisterRequest {
     private String password;
 
     private Long organisationId;
+    private String language;
 
     public String getFullName() { return fullName; }
     public void setFullName(String fullName) { this.fullName = fullName; }
@@ -36,4 +37,7 @@ public class RegisterRequest {
 
     public Long getOrganisationId() { return organisationId; }
     public void setOrganisationId(Long organisationId) { this.organisationId = organisationId; }
+
+    public String getLanguage() { return language; }
+    public void setLanguage(String language) { this.language = language; }
 }

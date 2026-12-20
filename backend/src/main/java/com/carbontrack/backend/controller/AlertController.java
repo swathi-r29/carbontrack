@@ -43,12 +43,15 @@ public class AlertController {
     }
 
     @PostMapping("/test-email")
-    public ResponseEntity<Map<String, Object>> sendTestEmail() {
+    public ResponseEntity<Map<String, Object>> sendTestEmail(@RequestHeader(value = "Accept-Language", required = false) String acceptLang) {
         com.carbontrack.backend.entity.User currentUser = securityService.getCurrentUser();
+        String lang = resolveUserLang(currentUser, acceptLang);
+        com.carbontrack.backend.service.EmailLocalizer.EmailCopy c = com.carbontrack.backend.service.EmailLocalizer.forLang(lang);
         EmailService.DeliveryResult result = emailService.sendTestEmailSync(
                 currentUser.getEmail(),
-                "CarbonTrack Email Notification Test",
-                "Hello " + currentUser.getUsername() + ",\n\nThis is a test notification email from CarbonTrack! Your real-time email alert service is active and working properly."
+                c.testSubject(),
+                String.format(c.testBody(), currentUser.getUsername()),
+                lang
         );
         Map<String, Object> body = Map.of(
                 "sent", result.sent(),
@@ -62,8 +65,9 @@ public class AlertController {
     }
 
     @PostMapping("/send-suggestions-email")
-    public ResponseEntity<Map<String, Object>> sendSuggestionsEmail() {
+    public ResponseEntity<Map<String, Object>> sendSuggestionsEmail(@RequestHeader(value = "Accept-Language", required = false) String acceptLang) {
         com.carbontrack.backend.entity.User currentUser = securityService.getCurrentUser();
+        String lang = resolveUserLang(currentUser, acceptLang);
         List<ActivityLog> logs = activityLogRepository.findByUserIdOrderByIdDesc(currentUser.getId());
         LocalDate today = LocalDate.now();
         double todayEmissions = 0.0;
@@ -86,7 +90,8 @@ public class AlertController {
                 currentUser.getUsername(),
                 todayEmissions,
                 totalEmissions,
-                tips
+                tips,
+                lang
         );
         Map<String, Object> body = Map.of(
                 "sent", result.sent(),
@@ -97,6 +102,14 @@ public class AlertController {
             return ResponseEntity.ok(body);
         }
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(body);
+    }
+
+    private String resolveUserLang(com.carbontrack.backend.entity.User user, String acceptLang) {
+        if (acceptLang != null && !acceptLang.isBlank()) {
+            String first = acceptLang.split(",")[0].trim();
+            return com.carbontrack.backend.service.EmailLocalizer.normalize(first);
+        }
+        return com.carbontrack.backend.service.EmailLocalizer.extractLanguage(user);
     }
 
     @PostMapping("/{id}/read")

@@ -52,6 +52,10 @@ public class GeminiClientService {
         return generateRecommendation(prompt, userMessage, username, email, totalEmissions, 0.0, logs);
     }
 
+    public boolean isLiveAiAvailable() {
+        return isApiKeyConfigured() && !isGeminiInCooldown();
+    }
+
     private boolean isApiKeyConfigured() {
         if (geminiApiKey == null || geminiApiKey.isBlank()) {
             return false;

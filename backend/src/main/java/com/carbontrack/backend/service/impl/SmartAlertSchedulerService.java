@@ -66,8 +66,10 @@ public class SmartAlertSchedulerService {
                         reminder.setIsRead(false);
                         alertRepository.save(reminder);
 
-                        // Send email reminder
-                        emailService.sendNotificationAlertEmail(user.getEmail(), "Daily Eco Streak Reminder", msg);
+                        // Send localized email reminder
+                        String lang = com.carbontrack.backend.service.EmailLocalizer.extractLanguage(user);
+                        com.carbontrack.backend.service.EmailLocalizer.EmailCopy c = com.carbontrack.backend.service.EmailLocalizer.forLang(lang);
+                        emailService.sendNotificationAlertEmail(user.getEmail(), c.dailyReminderSubject(), c.dailyReminderBody(), lang);
                     }
                 }
 
@@ -85,8 +87,10 @@ public class SmartAlertSchedulerService {
                         budgetAlert.setIsRead(false);
                         alertRepository.save(budgetAlert);
 
-                        // Send email notification
-                        emailService.sendNotificationAlertEmail(user.getEmail(), "Weekly Carbon Budget Exceeded", msg);
+                        // Send localized email notification
+                        String lang = com.carbontrack.backend.service.EmailLocalizer.extractLanguage(user);
+                        com.carbontrack.backend.service.EmailLocalizer.EmailCopy c = com.carbontrack.backend.service.EmailLocalizer.forLang(lang);
+                        emailService.sendNotificationAlertEmail(user.getEmail(), c.weeklyBudgetSubject(), String.format(c.weeklyBudgetBody(), weeklyEmissions), lang);
                     }
                 }
             } catch (Exception e) {

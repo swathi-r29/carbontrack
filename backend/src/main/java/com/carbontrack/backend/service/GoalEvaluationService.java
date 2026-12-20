@@ -131,9 +131,10 @@ public class GoalEvaluationService {
 
             userRepository.findById(userId).ifPresent(user -> {
                 String subject = alertType.replace("_", " ");
-                log.info("📧 Triggering email alert to user '{}' ({}) for [{}]", user.getUsername(), user.getEmail(), subject);
+                String lang = EmailLocalizer.extractLanguage(user);
+                log.info("📧 Triggering email alert to user '{}' ({}) [{}] lang={}", user.getUsername(), user.getEmail(), subject, lang);
                 try {
-                    emailService.sendNotificationAlertEmail(user.getEmail(), subject, message);
+                    emailService.sendNotificationAlertEmail(user.getEmail(), subject, message, lang);
                 } catch (Exception e) {
                     log.error("Failed to send email alert to {}: {}", user.getEmail(), e.getMessage());
                 }

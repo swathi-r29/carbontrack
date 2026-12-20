@@ -68,12 +68,14 @@ export async function loginUser(credentials) {
  * @returns {Promise<AuthResponse>}
  */
 export async function registerUser(payload) {
+  const language = payload.language || localStorage.getItem('i18nextLng') || navigator.language || 'en';
   const { data } = await axiosInstance.post('/auth/register/user', {
     fullName:       payload.fullName,
     username:       payload.username,
     email:          payload.email,
     password:       payload.password,
     organisationId: payload.organisationId,
+    language,
   });
   return data;
 }

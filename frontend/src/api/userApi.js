@@ -59,6 +59,16 @@ export async function changeUserPassword(data) {
 }
 
 /**
+ * Persist the user's active UI language so real-time emails match their language.
+ * @param {string} language
+ * @returns {Promise<{ language: string }>}
+ */
+export async function updateUserLanguage(language) {
+  const response = await axiosInstance.put('/users/language', { language });
+  return response.data;
+}
+
+/**
  * @typedef {{
  *   id: number,
  *   username: string,

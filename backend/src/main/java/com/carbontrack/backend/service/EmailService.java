@@ -57,43 +57,53 @@ public class EmailService {
 
     @Async
     public void sendWelcomeEmail(String toEmail, String username) {
+        sendWelcomeEmail(toEmail, username, "en");
+    }
+
+    @Async
+    public void sendWelcomeEmail(String toEmail, String username, String lang) {
+        EmailLocalizer.EmailCopy c = EmailLocalizer.forLang(lang);
         String safeUser = (username != null && !username.isBlank()) ? username : "Eco Champion";
         String dashboardUrl = stripTrailingSlash(frontendUrl) + "/dashboard";
-        String message = "Hi " + safeUser + ",\n\n" +
-                "Welcome to CarbonTrack! Your real-time carbon footprint alerts, personalized eco suggestions, and goal notifications are now active for this email address.";
-        String suggestion = "Quick start: Log your first commute, electricity usage, or meal on your dashboard to unlock your EcoScore and tailored CO2e-reduction tips.";
+        String heading = String.format(c.welcomeHeading(), safeUser);
         String html = buildHtmlTemplate(
-                "Welcome to CarbonTrack",
-                "Welcome aboard, " + escapeHtml(safeUser) + "!",
-                escapeHtml("Your real-time carbon footprint alerts, personalized eco suggestions, and goal notifications are now active."),
-                escapeHtml(suggestion),
-                "Open My Dashboard",
+                lang,
+                c.welcomeTitle(),
+                escapeHtml(heading),
+                escapeHtml(c.welcomeBody()),
+                escapeHtml(c.welcomeTip()),
+                c.openDashboard(),
                 dashboardUrl
         );
-        String text = message + "\n\n" + suggestion + "\n\nOpen your dashboard: " + dashboardUrl + "\n\nBest regards,\nCarbonTrack Team";
-        dispatchEmail(toEmail, "Welcome to CarbonTrack - Real-Time Eco Alerts Active", text, html);
+        String text = heading + "\n\n" + c.welcomeBody() + "\n\n" + c.welcomeTip()
+                + "\n\n" + c.openDashboard() + ": " + dashboardUrl;
+        dispatchEmail(toEmail, c.welcomeSubject(), text, html);
     }
 
     @Async
     public void sendActivityInsightEmail(String toEmail, String username, String activitySummary, String suggestion) {
-        String safeUser = (username != null && !username.isBlank()) ? username : "there";
+        sendActivityInsightEmail(toEmail, username, activitySummary, suggestion, "en");
+    }
+
+    @Async
+    public void sendActivityInsightEmail(String toEmail, String username, String activitySummary, String suggestion, String lang) {
+        EmailLocalizer.EmailCopy c = EmailLocalizer.forLang(lang);
         String dashboardUrl = stripTrailingSlash(frontendUrl) + "/recommendations";
         String safeTip = (suggestion != null && !suggestion.isBlank())
                 ? suggestion
-                : "Try swapping one high-carbon trip or meal this week to lower your footprint steadily.";
-        String text = "Hello " + safeUser + ",\n\n" +
-                activitySummary + "\n\n" +
-                "Personalized Eco Suggestion:\n" + safeTip + "\n\n" +
-                "View all recommendations: " + dashboardUrl + "\n\nBest regards,\nCarbonTrack Sustainability Team";
+                : c.activityDefaultTip();
+        String text = activitySummary + "\n\n" + c.suggestionLabel() + ":\n" + safeTip
+                + "\n\n" + c.viewRecommendations() + ": " + dashboardUrl;
         String html = buildHtmlTemplate(
-                "Activity Logged & Eco Tip",
-                "Activity Recorded",
+                lang,
+                c.activityTitle(),
+                escapeHtml(c.activityHeading()),
                 escapeHtml(activitySummary),
                 escapeHtml(safeTip),
-                "View Recommendations",
+                c.viewRecommendations(),
                 dashboardUrl
         );
-        dispatchEmail(toEmail, "CarbonTrack - Activity Logged & Personalized Eco Tip", text, html);
+        dispatchEmail(toEmail, c.activitySubject(), text, html);
     }
 
     public DeliveryResult sendSuggestionsEmailSync(String toEmail,
@@ -101,14 +111,23 @@ public class EmailService {
                                                    double todayEmissions,
                                                    double totalEmissions,
                                                    List<String> tips) {
+        return sendSuggestionsEmailSync(toEmail, username, todayEmissions, totalEmissions, tips, "en");
+    }
+
+    public DeliveryResult sendSuggestionsEmailSync(String toEmail,
+                                                   String username,
+                                                   double todayEmissions,
+                                                   double totalEmissions,
+                                                   List<String> tips,
+                                                   String lang) {
+        EmailLocalizer.EmailCopy c = EmailLocalizer.forLang(lang);
         String safeUser = (username != null && !username.isBlank()) ? username : "there";
         String dashboardUrl = stripTrailingSlash(frontendUrl) + "/recommendations";
         StringBuilder textTips = new StringBuilder();
         StringBuilder htmlTips = new StringBuilder("<ul style=\"margin:8px 0 0 18px;padding:0;color:#065f46;\">");
         if (tips == null || tips.isEmpty()) {
-            String fallback = "Log daily transport, energy, and food entries to receive tailored AI CO2e-reduction tips.";
-            textTips.append("- ").append(fallback).append("\n");
-            htmlTips.append("<li style=\"margin-bottom:6px;\">").append(escapeHtml(fallback)).append("</li>");
+            textTips.append("- ").append(c.suggestionsEmptyTip()).append("\n");
+            htmlTips.append("<li style=\"margin-bottom:6px;\">").append(escapeHtml(c.suggestionsEmptyTip())).append("</li>");
         } else {
             for (String tip : tips) {
                 textTips.append("- ").append(tip).append("\n");
@@ -117,39 +136,42 @@ public class EmailService {
         }
         htmlTips.append("</ul>");
 
-        String summaryText = String.format("Today's footprint: %.2f kg CO2e | Lifetime footprint: %.2f kg CO2e", todayEmissions, totalEmissions);
-        String text = "Hello " + safeUser + ",\n\n" +
-                summaryText + "\n\n" +
-                "Your Real-Time Sustainability Suggestions:\n" + textTips + "\n" +
-                "Explore more insights: " + dashboardUrl + "\n\nBest regards,\nCarbonTrack Sustainability Team";
+        String summaryText = String.format(c.suggestionsSummary(), todayEmissions, totalEmissions);
+        String heading = String.format(c.suggestionsHeading(), safeUser);
+        String text = heading + "\n\n" + summaryText + "\n\n"
+                + c.suggestionLabel() + ":\n" + textTips + "\n"
+                + c.viewRecommendations() + ": " + dashboardUrl;
         String html = buildHtmlTemplateRawTip(
-                "Personalized Eco Suggestions",
-                "Hi " + escapeHtml(safeUser) + ", here are your eco tips",
+                lang,
+                c.suggestionsTitle(),
+                escapeHtml(heading),
                 escapeHtml(summaryText),
                 htmlTips.toString(),
-                "Open Recommendations",
+                c.viewRecommendations(),
                 dashboardUrl
         );
-        return dispatchEmail(toEmail, "CarbonTrack - Your Real-Time Sustainability Suggestions", text, html);
+        return dispatchEmail(toEmail, c.suggestionsSubject(), text, html);
     }
 
     @Async
     public void sendPasswordResetEmail(String toEmail, String resetLink) {
-        String body = "Hello,\n\n" +
-                "You requested to reset your password. Click the link below to set a new password:\n\n" +
-                resetLink + "\n\n" +
-                "This link will expire in 30 minutes.\n\n" +
-                "If you didn't request this, you can safely ignore this email.\n\n" +
-                "Best,\nCarbonTrack Team";
+        sendPasswordResetEmail(toEmail, resetLink, "en");
+    }
+
+    @Async
+    public void sendPasswordResetEmail(String toEmail, String resetLink, String lang) {
+        EmailLocalizer.EmailCopy c = EmailLocalizer.forLang(lang);
+        String body = c.resetHeading() + "\n\n" + c.resetBody() + "\n\n" + resetLink + "\n\n" + c.resetTip();
         String html = buildHtmlTemplate(
-                "Password Reset",
-                "Reset Your CarbonTrack Password",
-                "You requested to reset your password. This link expires in 30 minutes.",
-                "If you didn't request this change, you can safely ignore this email.",
-                "Reset Password",
+                lang,
+                c.resetTitle(),
+                escapeHtml(c.resetHeading()),
+                escapeHtml(c.resetBody()),
+                escapeHtml(c.resetTip()),
+                c.resetPasswordBtn(),
                 resetLink
         );
-        DeliveryResult result = dispatchEmail(toEmail, "CarbonTrack - Password Reset Request", body, html);
+        DeliveryResult result = dispatchEmail(toEmail, c.resetSubject(), body, html);
         if (!result.sent()) {
             log.warn("Password reset email simulation for {}: {}", toEmail, resetLink);
         }
@@ -157,39 +179,45 @@ public class EmailService {
 
     @Async
     public void sendNotificationAlertEmail(String toEmail, String subject, String alertMessage) {
+        sendNotificationAlertEmail(toEmail, subject, alertMessage, "en");
+    }
+
+    @Async
+    public void sendNotificationAlertEmail(String toEmail, String subject, String alertMessage, String lang) {
+        EmailLocalizer.EmailCopy c = EmailLocalizer.forLang(lang);
         String dashboardUrl = stripTrailingSlash(frontendUrl) + "/dashboard";
-        String body = "Hello,\n\n" +
-                alertMessage + "\n\n" +
-                "Log in to your CarbonTrack dashboard to view details and manage your sustainability goals:\n" +
-                dashboardUrl + "\n\n" +
-                "Best regards,\nCarbonTrack Sustainability Team";
+        String body = alertMessage + "\n\n" + c.alertDefaultTip() + "\n\n" + c.openDashboard() + ": " + dashboardUrl;
         String html = buildHtmlTemplate(
+                lang,
                 subject,
-                subject,
+                escapeHtml(subject),
                 escapeHtml(alertMessage),
-                "Tip: Review your goals and recent activity trends on the dashboard to stay under your target.",
-                "Open Dashboard",
+                escapeHtml(c.alertDefaultTip()),
+                c.openDashboard(),
                 dashboardUrl
         );
-        dispatchEmail(toEmail, "CarbonTrack Alert - " + subject, body, html);
+        dispatchEmail(toEmail, c.alertSubjectPrefix() + subject, body, html);
     }
 
     public DeliveryResult sendTestEmailSync(String toEmail, String subject, String alertMessage) {
+        return sendTestEmailSync(toEmail, subject, alertMessage, "en");
+    }
+
+    public DeliveryResult sendTestEmailSync(String toEmail, String subject, String alertMessage, String lang) {
+        EmailLocalizer.EmailCopy c = EmailLocalizer.forLang(lang);
         String dashboardUrl = stripTrailingSlash(frontendUrl) + "/dashboard";
-        String body = "Hello,\n\n" +
-                alertMessage + "\n\n" +
-                "Log in to your CarbonTrack dashboard to view details and manage your sustainability goals:\n" +
-                dashboardUrl + "\n\n" +
-                "Best regards,\nCarbonTrack Sustainability Team";
+        String finalSubject = (subject != null && !subject.isBlank()) ? subject : c.testSubject();
+        String body = alertMessage + "\n\n" + c.testTip() + "\n\n" + c.openDashboard() + ": " + dashboardUrl;
         String html = buildHtmlTemplate(
-                subject,
-                subject,
+                lang,
+                finalSubject,
+                escapeHtml(finalSubject),
                 escapeHtml(alertMessage),
-                "Real-time alerts, activity insights, goal warnings, and eco suggestions are enabled for this inbox.",
-                "Open Dashboard",
+                escapeHtml(c.testTip()),
+                c.openDashboard(),
                 dashboardUrl
         );
-        return dispatchEmail(toEmail, "CarbonTrack Alert - " + subject, body, html);
+        return dispatchEmail(toEmail, c.alertSubjectPrefix() + finalSubject, body, html);
     }
 
     private DeliveryResult dispatchEmail(String toEmail, String fullSubject, String textBody, String htmlBody) {
@@ -315,14 +343,19 @@ public class EmailService {
         return url.replaceAll("/+$", "");
     }
 
-    private String buildHtmlTemplate(String title, String heading, String messageHtml, String tipHtml, String ctaLabel, String ctaUrl) {
-        return buildHtmlTemplateRawTip(title, heading, messageHtml,
+    private String buildHtmlTemplate(String lang, String title, String heading, String messageHtml, String tipHtml, String ctaLabel, String ctaUrl) {
+        return buildHtmlTemplateRawTip(lang, title, heading, messageHtml,
                 "<p style=\"margin:0;color:#065f46;font-size:14px;line-height:1.5;\">" + tipHtml + "</p>",
                 ctaLabel, ctaUrl);
     }
 
-    private String buildHtmlTemplateRawTip(String title, String heading, String messageHtml, String tipInnerHtml, String ctaLabel, String ctaUrl) {
-        return "<!DOCTYPE html><html><body style=\"margin:0;padding:24px;background:#f0fdf4;font-family:Segoe UI,Arial,sans-serif;\">"
+    private String buildHtmlTemplateRawTip(String lang, String title, String heading, String messageHtml, String tipInnerHtml, String ctaLabel, String ctaUrl) {
+        String safeLang = EmailLocalizer.normalize(lang);
+        EmailLocalizer.EmailCopy c = EmailLocalizer.forLang(safeLang);
+        boolean rtl = EmailLocalizer.isRtl(safeLang);
+        String dir = rtl ? "rtl" : "ltr";
+        String borderSide = rtl ? "border-right:4px solid #059669;" : "border-left:4px solid #059669;";
+        return "<!DOCTYPE html><html lang=\"" + safeLang + "\" dir=\"" + dir + "\"><body style=\"margin:0;padding:24px;background:#f0fdf4;font-family:Segoe UI,Arial,sans-serif;\">"
                 + "<div style=\"max-width:560px;margin:0 auto;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #d1fae5;\">"
                 + "<div style=\"background:linear-gradient(135deg,#047857,#0d9488);padding:20px 24px;color:#ffffff;\">"
                 + "<div style=\"font-size:12px;letter-spacing:1px;text-transform:uppercase;opacity:0.9;font-weight:700;\">CarbonTrack</div>"
@@ -330,13 +363,14 @@ public class EmailService {
                 + "<div style=\"padding:24px;color:#1e293b;\">"
                 + "<h2 style=\"margin:0 0 10px;font-size:17px;color:#0f172a;\">" + heading + "</h2>"
                 + "<p style=\"margin:0 0 16px;font-size:14px;line-height:1.6;color:#334155;\">" + messageHtml + "</p>"
-                + "<div style=\"background:#ecfdf5;border-left:4px solid #059669;padding:12px 16px;border-radius:8px;margin-bottom:20px;\">"
-                + "<div style=\"font-size:12px;font-weight:700;color:#047857;text-transform:uppercase;margin-bottom:4px;\">Eco Suggestion</div>"
+                + "<div style=\"background:#ecfdf5;" + borderSide + "padding:12px 16px;border-radius:8px;margin-bottom:20px;\">"
+                + "<div style=\"font-size:12px;font-weight:700;color:#047857;text-transform:uppercase;margin-bottom:4px;\">"
+                + escapeHtml(c.suggestionLabel()) + "</div>"
                 + tipInnerHtml + "</div>"
                 + "<a href=\"" + escapeHtml(ctaUrl) + "\" style=\"display:inline-block;background:#059669;color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:11px 20px;border-radius:8px;\">"
                 + escapeHtml(ctaLabel) + "</a></div>"
                 + "<div style=\"padding:12px 24px;background:#f8fafc;color:#64748b;font-size:12px;text-align:center;\">"
-                + "Real-time environmental impact alerts from CarbonTrack</div></div></body></html>";
+                + escapeHtml(c.footer()) + "</div></div></body></html>";
     }
 
     private String escapeHtml(String s) {

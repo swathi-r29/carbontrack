@@ -198,7 +198,14 @@ public class BadgeEventListener {
                 alertRepository.save(badgeAlert);
 
                 userRepository.findById(userId).ifPresent(user -> {
-                    emailService.sendNotificationAlertEmail(user.getEmail(), "Badge Unlocked: " + badgeName, msg);
+                    String lang = com.carbontrack.backend.service.EmailLocalizer.extractLanguage(user);
+                    com.carbontrack.backend.service.EmailLocalizer.EmailCopy c = com.carbontrack.backend.service.EmailLocalizer.forLang(lang);
+                    emailService.sendNotificationAlertEmail(
+                            user.getEmail(),
+                            String.format(c.badgeSubject(), badgeName),
+                            String.format(c.badgeBody(), badgeName),
+                            lang
+                    );
                 });
             } catch (Exception e) {
                 log.warn("Failed to save or email badge unlock alert: {}", e.getMessage());

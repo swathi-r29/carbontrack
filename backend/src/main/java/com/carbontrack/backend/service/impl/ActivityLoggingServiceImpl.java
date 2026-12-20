@@ -98,16 +98,24 @@ public class ActivityLoggingServiceImpl implements ActivityLoggingService {
           alertRepository.save(logAlert);
 
           if (currentUser.getEmail() != null && !currentUser.getEmail().isBlank()) {
-              String suggestion = geminiClientService.generateRecommendation(
-                      "Give one concise 1-2 sentence practical tip to reduce CO2e emissions for activity: " + request.getActivityType(),
-                      request.getActivityType(),
-                      currentUser.getUsername(),
-                      currentUser.getEmail(),
-                      emissions,
-                      emissions,
-                      List.of(savedLog)
-              );
-              emailService.sendActivityInsightEmail(currentUser.getEmail(), currentUser.getUsername(), msg, suggestion);
+              String lang = com.carbontrack.backend.service.EmailLocalizer.extractLanguage(currentUser);
+              String langName = com.carbontrack.backend.service.EmailLocalizer.languageName(lang);
+              String suggestion;
+              if ("en".equals(lang) || geminiClientService.isLiveAiAvailable()) {
+                  suggestion = geminiClientService.generateRecommendation(
+                          "Give one concise 1-2 sentence practical tip in " + langName
+                                  + " to reduce CO2e emissions for activity: " + request.getActivityType(),
+                          request.getActivityType(),
+                          currentUser.getUsername(),
+                          currentUser.getEmail(),
+                          emissions,
+                          emissions,
+                          List.of(savedLog)
+                  );
+              } else {
+                  suggestion = com.carbontrack.backend.service.EmailLocalizer.forLang(lang).activityDefaultTip();
+              }
+              emailService.sendActivityInsightEmail(currentUser.getEmail(), currentUser.getUsername(), msg, suggestion, lang);
           }
         } catch (Exception e) {
           // ignore alert save exception

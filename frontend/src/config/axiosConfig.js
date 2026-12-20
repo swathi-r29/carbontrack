@@ -40,6 +40,8 @@ export function createAxiosInstance() {
       if (token) {
         config.headers.Authorization = `Bearer ${token}`;
       }
+      const activeLang = localStorage.getItem('i18nextLng') || navigator.language || 'en';
+      config.headers['Accept-Language'] = activeLang;
 
       // Add request ID for logging
       config.requestId = generateRequestId();

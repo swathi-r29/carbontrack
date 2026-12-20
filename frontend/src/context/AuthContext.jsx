@@ -19,6 +19,7 @@ import {
   useCallback, useMemo, useEffect,
 } from 'react';
 import { loginUser, registerUser, registerOrganisation } from '@/api/authApi';
+import i18n from '@/i18n';
 import { env } from '@/config/env';
 import {
   saveToken, saveUser, clearAuth,
@@ -62,6 +63,22 @@ export function AuthProvider({ children }) {
         });
       });
     }
+  }, [token]);
+
+  // Keep user's active UI language synced with backend so real-time emails arrive in that language
+  useEffect(() => {
+    if (!token) return;
+    const syncLang = (lng) => {
+      if (!lng) return;
+      import('@/api/userApi').then(({ updateUserLanguage }) => {
+        updateUserLanguage(lng).catch(() => {});
+      });
+    };
+    syncLang(i18n.language || localStorage.getItem('i18nextLng') || 'en');
+    i18n.on('languageChanged', syncLang);
+    return () => {
+      i18n.off('languageChanged', syncLang);
+    };
   }, [token]);
 
   useEffect(() => {

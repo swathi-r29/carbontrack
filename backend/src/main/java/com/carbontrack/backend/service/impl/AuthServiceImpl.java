@@ -89,10 +89,17 @@ public class AuthServiceImpl implements AuthService {
             user.setStatus("ACTIVE");
         }
 
+        if (request.getLanguage() != null && !request.getLanguage().isBlank()) {
+            user.setSustainabilityPreferences(
+                    com.carbontrack.backend.service.EmailLocalizer.withLanguage(user.getSustainabilityPreferences(), request.getLanguage())
+            );
+        }
+
         User savedUser = userRepository.save(user);
 
         try {
-            emailService.sendWelcomeEmail(savedUser.getEmail(), savedUser.getUsername());
+            String lang = com.carbontrack.backend.service.EmailLocalizer.extractLanguage(savedUser);
+            emailService.sendWelcomeEmail(savedUser.getEmail(), savedUser.getUsername(), lang);
         } catch (Exception ignored) {
             // Never fail registration if email dispatch is unavailable
         }
@@ -241,7 +248,8 @@ public class AuthServiceImpl implements AuthService {
                 ? "https://carbontrack-navy.vercel.app"
                 : frontendUrl.replaceAll("/+$", "");
         String resetLink = baseUrl + "/reset-password?token=" + token;
-        emailService.sendPasswordResetEmail(user.getEmail(), resetLink);
+        String lang = com.carbontrack.backend.service.EmailLocalizer.extractLanguage(user);
+        emailService.sendPasswordResetEmail(user.getEmail(), resetLink, lang);
     }
 
     @Override

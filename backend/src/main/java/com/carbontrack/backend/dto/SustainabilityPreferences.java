@@ -13,4 +13,5 @@ public class SustainabilityPreferences {
     private Boolean emailNotifications = true;
     private Boolean emailAlerts = true;
     private Boolean emailSuggestions = true;
+    private String language = "en";    // en, ta, hi, es, fr, de, ar, zh, ja
 }
