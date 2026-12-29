@@ -5,7 +5,7 @@
  * Handles carbon reduction goals management.
  */
 
-import axiosInstance from '@/config/axiosconfig';
+import axiosInstance from '@/config/axiosConfig';
 import { API_ENDPOINTS } from '@/config/constants';
 
 /**
