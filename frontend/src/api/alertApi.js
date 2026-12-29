@@ -36,12 +36,19 @@ export async function deleteAlert(alertId) {
   await axiosInstance.delete(`/alerts/${alertId}`);
 }
 
+function languageHeaders() {
+  const activeLang = localStorage.getItem('i18nextLng') || navigator.language || 'en';
+  return { 'Accept-Language': activeLang };
+}
+
 /**
  * Send a real-time test notification email to the current user's email address.
  * @returns {Promise<{ sent: boolean, provider: string, message: string }>}
  */
 export async function sendTestEmail() {
-  const response = await axiosInstance.post('/alerts/test-email');
+  const response = await axiosInstance.post('/alerts/test-email', null, {
+    headers: languageHeaders(),
+  });
   return response.data;
 }
 
@@ -50,6 +57,8 @@ export async function sendTestEmail() {
  * @returns {Promise<{ sent: boolean, provider: string, message: string }>}
  */
 export async function sendSuggestionsEmail() {
-  const response = await axiosInstance.post('/alerts/send-suggestions-email');
+  const response = await axiosInstance.post('/alerts/send-suggestions-email', null, {
+    headers: languageHeaders(),
+  });
   return response.data;
 }
