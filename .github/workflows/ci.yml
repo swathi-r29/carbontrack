@@ -48,11 +48,12 @@ jobs:
       - run: npm ci --no-audit --no-fund || npm install --legacy-peer-deps --no-audit --no-fund
       - name: Build frontend
         run: |
-          set -o pipefail
-          npm run build 2>&1 | tee /tmp/vite-build.log
-          rc=${PIPESTATUS[0]}
+          set +e
+          npm run build > /tmp/vite-build.log 2>&1
+          rc=$?
+          cat /tmp/vite-build.log
           if [ "$rc" -ne 0 ]; then
-            err=$(grep -E "error|Error|ERROR|Cannot find|Could not resolve" /tmp/vite-build.log | head -n 5 | tr '\n' ' ')
-            echo "::error title=Vite build failure::${err:-$(tail -n 5 /tmp/vite-build.log | tr '\n' ' ')}"
+            msg=$(tail -n 25 /tmp/vite-build.log | tr '\r\n' ' ' | sed 's/%/%25/g')
+            echo "::error title=Vite build failure::${msg}"
             exit "$rc"
           fi
