@@ -6,10 +6,15 @@
  * Displays interactive detailed carbon math and reduction strategies on click.
  */
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X, Calculator, Leaf, Sparkles, Zap, Car, Utensils, Plane, ShoppingBag, Home, Lightbulb } from 'lucide-react';
 import recommendationsService from '@/services/api/recommendationsService';
+import {
+  getLocalizedTip,
+  getRecommendationMeta,
+  dedupeRecommendations,
+} from '@/utils/recommendationHelpers';
 import './recommendations.css';
 
 /* ── Detailed Content Mapping by Category ────────────────────── */
@@ -86,36 +91,6 @@ const ELABORATION_MAP = {
   }
 };
 
-const DEFAULT_RECOMMENDATIONS = [
-  {
-    id: 'default-1',
-    category: 'energy',
-    title: 'Energy Tip',
-    description: 'Grid electricity emissions are mainly driven by fossil fuel power plants. Cut your electricity footprint by switching all home lights to energy-efficient LEDs, unplugging idle appliances, and washing laundry in cold water (30°C) instead of hot.',
-    emissions: 13.28,
-    difficulty: 'Moderate',
-    activityType: 'electricity'
-  },
-  {
-    id: 'default-2',
-    category: 'transport',
-    title: 'Transport Tip',
-    description: 'Petrol and diesel car emissions contribute heavily to your footprint. Consider combining errands into a single trip, maintaining correct tire pressure to improve fuel efficiency by up to 3%, or carpooling with colleagues twice a week to cut transport emissions in half.',
-    emissions: 12.60,
-    difficulty: 'Moderate',
-    activityType: 'car_petrol'
-  },
-  {
-    id: 'default-3',
-    category: 'transport',
-    title: 'Transport Tip',
-    description: 'Transportation emissions are a major component of personal carbon footprints. Try to walk or bicycle for short trips under 2 km, use public bus or rail transit where possible, and drive at moderate, steady speeds.',
-    emissions: 7.35,
-    difficulty: 'Moderate',
-    activityType: 'transit'
-  }
-];
-
 function getElaboration(activityType, t) {
   const type = (activityType || '').toLowerCase();
   let cat = 'default';
@@ -167,21 +142,13 @@ function renderRecIcon(category, activityType) {
 }
 
 export default function RecommendationsPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [recommendations, setRecommendations] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedRec, setSelectedRec] = useState(null);
+  const requestIdRef = useRef(0);
 
-  useEffect(() => {
-    fetchRecommendations();
-
-    const handleActivityLogged = () => fetchRecommendations();
-    window.addEventListener('activity-logged', handleActivityLogged);
-
-    return () => window.removeEventListener('activity-logged', handleActivityLogged);
-  }, [t]);
-
-  const getDefaultRecs = () => [
+  const getDefaultRecs = useCallback(() => [
     {
       id: 'default-1',
       category: 'energy',
@@ -189,7 +156,8 @@ export default function RecommendationsPage() {
       description: t('recommendationsPage.defaultRecs.rec1'),
       emissions: 13.28,
       difficulty: 'Moderate',
-      activityType: 'electricity'
+      activityType: 'electricity',
+      source: 'FALLBACK'
     },
     {
       id: 'default-2',
@@ -198,7 +166,8 @@ export default function RecommendationsPage() {
       description: t('recommendationsPage.defaultRecs.rec2'),
       emissions: 12.60,
       difficulty: 'Moderate',
-      activityType: 'car_petrol'
+      activityType: 'car_petrol',
+      source: 'FALLBACK'
     },
     {
       id: 'default-3',
@@ -207,57 +176,31 @@ export default function RecommendationsPage() {
       description: t('recommendationsPage.defaultRecs.rec3'),
       emissions: 7.35,
       difficulty: 'Moderate',
-      activityType: 'transit'
+      activityType: 'transit',
+      source: 'FALLBACK'
     }
-  ];
+  ], [t]);
 
-function getLocalizedTip(item, t) {
-  const type = (item.activityType || '').toLowerCase();
-  let tipKey = 'general';
-  if (type.includes('petrol')) tipKey = 'petrol';
-  else if (type.includes('diesel')) tipKey = 'diesel';
-  else if (type.includes('transit') || type.includes('bus') || type.includes('train')) tipKey = 'transit';
-  else if (type.includes('electricity') || type.includes('energy') || type.includes('grid')) tipKey = 'energy';
-  else if (type.includes('meat') || type.includes('beef') || type.includes('food') || type.includes('diet') || type.includes('lamb') || type.includes('chicken') || type.includes('dairy')) tipKey = 'food';
-  else if (type.includes('shopping') || type.includes('clothing') || type.includes('furniture')) tipKey = 'shopping';
-
-  const localized = t(`recommendationsPage.activityTips.${tipKey}`);
-  return localized || item.tip;
-}
-
-  const fetchRecommendations = async () => {
+  const fetchRecommendations = useCallback(async () => {
+    const reqId = ++requestIdRef.current;
     try {
       setIsLoading(true);
-      const data = await recommendationsService.getRecommendations();
-      
-      if (Array.isArray(data) && data.length > 0) {
-        const formatted = data.map((item, index) => {
-          let title = t('recommendationsPage.titles.eco');
-          let category = "default";
-          const type = (item.activityType || '').toLowerCase();
-          
-          if (type.includes('bus') || type.includes('train') || type.includes('transit') || type.includes('subway')) {
-            title = t('recommendationsPage.titles.publicTransit'); category = "transport";
-          } else if (type.includes('car') || type.includes('transport') || type.includes('taxi') || type.includes('motorcycle') || type.includes('flight') || type.includes('petrol') || type.includes('diesel')) {
-            title = t('recommendationsPage.titles.transport'); category = "transport";
-          } else if (type.includes('beef') || type.includes('meat') || type.includes('food') || type.includes('lamb') || type.includes('chicken') || type.includes('dairy')) {
-            title = t('recommendationsPage.titles.diet'); category = "food";
-          } else if (type.includes('energy') || type.includes('electricity') || type.includes('grid')) {
-            title = t('recommendationsPage.titles.energy'); category = "energy";
-          } else if (type.includes('furniture')) {
-            title = t('recommendationsPage.titles.home'); category = "home";
-          } else if (type.includes('clothing') || type.includes('shopping')) {
-            title = t('recommendationsPage.titles.shopping'); category = "shopping";
-          }
+      const data = await recommendationsService.getRecommendations(i18n.language);
+      if (reqId !== requestIdRef.current) return;
 
+      const unique = dedupeRecommendations(data);
+      if (unique.length > 0) {
+        const formatted = unique.map((item, index) => {
+          const { title, category } = getRecommendationMeta(item.activityType, t);
           return {
-            id: index,
+            id: `${item.activityType || 'rec'}-${index}`,
             category,
             title,
             description: getLocalizedTip(item, t),
-            emissions: item.emissions ?? 10.0,
-            difficulty: "Moderate",
-            activityType: item.activityType
+            emissions: Number.isFinite(Number(item.emissions)) ? Number(item.emissions) : 0,
+            difficulty: 'Moderate',
+            activityType: item.activityType,
+            source: item.source || null
           };
         });
         setRecommendations(formatted);
@@ -265,12 +208,27 @@ function getLocalizedTip(item, t) {
         setRecommendations(getDefaultRecs());
       }
     } catch (error) {
+      if (reqId !== requestIdRef.current) return;
       console.error('Failed to load recommendations, displaying default recommendations:', error);
       setRecommendations(getDefaultRecs());
     } finally {
-      setIsLoading(false);
+      if (reqId === requestIdRef.current) {
+        setIsLoading(false);
+      }
     }
-  };
+  }, [i18n.language, t, getDefaultRecs]);
+
+  useEffect(() => {
+    fetchRecommendations();
+
+    const handleActivityLogged = () => fetchRecommendations();
+    window.addEventListener('activity-logged', handleActivityLogged);
+
+    return () => {
+      requestIdRef.current += 1;
+      window.removeEventListener('activity-logged', handleActivityLogged);
+    };
+  }, [fetchRecommendations]);
 
   const activeElaboration = selectedRec ? getElaboration(selectedRec.activityType, t) : null;
 
@@ -306,7 +264,9 @@ function getLocalizedTip(item, t) {
               <p>{rec.description}</p>
               <div className="rec-meta">
                 <span className="impact">
-                  {rec.emissions ? `${rec.emissions.toFixed(2)} KG CO₂E` : '13.28 KG CO₂E'}
+                  {rec.emissions > 0
+                    ? `${rec.emissions.toFixed(2)} KG CO₂E`
+                    : t('dashboard.impactLow', { defaultValue: 'Low Impact' })}
                 </span>
                 <span className="difficulty">
                   {getDifficultyLabel(rec.difficulty, t)}

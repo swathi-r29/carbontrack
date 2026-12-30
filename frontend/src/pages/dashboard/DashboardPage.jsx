@@ -24,6 +24,11 @@ import { TYPE_MAP } from '@/constants/activities';
 import { getCommunityLeaderboard } from '@/api/leaderboardApi';
 import { getPlatformAverages, getUserPercentile } from '@/api/benchmarkingApi';
 import { buildBenchmarkSeries, computeLocalStreak, parseLocalDate as parseLocalLogDate } from '@/utils/analyticsHelpers';
+import {
+  getLocalizedTip,
+  getRecommendationMeta,
+  dedupeRecommendations,
+} from '@/utils/recommendationHelpers';
 import recommendationsService from '@/services/api/recommendationsService';
 
 /* ── Chart components ─────────────────────────────────────────── */
@@ -99,25 +104,11 @@ function formatActivityLabel(v, row, t) {
   return v ?? row?.activityType?.replace(/_/g, ' ');
 }
 
-function getLocalizedTip(item, t) {
-  const type = (item.activityType || '').toLowerCase();
-  let tipKey = 'general';
-  if (type.includes('petrol')) tipKey = 'petrol';
-  else if (type.includes('diesel')) tipKey = 'diesel';
-  else if (type.includes('transit') || type.includes('bus') || type.includes('train')) tipKey = 'transit';
-  else if (type.includes('electricity') || type.includes('energy') || type.includes('grid')) tipKey = 'energy';
-  else if (type.includes('meat') || type.includes('beef') || type.includes('food') || type.includes('diet') || type.includes('lamb') || type.includes('chicken') || type.includes('dairy')) tipKey = 'food';
-  else if (type.includes('shopping') || type.includes('clothing') || type.includes('furniture')) tipKey = 'shopping';
-
-  const localized = t(`recommendationsPage.activityTips.${tipKey}`);
-  return localized || item.tip;
-}
-
 /* ══════════════════════════════════════════════════════════════
    Main component
    ══════════════════════════════════════════════════════════════ */
 export default function DashboardPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const { logs, isLoading: logsLoading, fetchLogs } = useActivity();
   const { goals, isLoading: goalsLoading } = useGoals();
@@ -173,35 +164,23 @@ export default function DashboardPage() {
         if (active) setLeaderboardLoading(false);
       });
 
-    recommendationsService.getRecommendations()
+    recommendationsService.getRecommendations(i18n.language)
       .then((data) => {
         if (!active) return;
-        const formatted = data.map((item, index) => {
-          let icon = "💡";
-          let title = t('recommendationsPage.titles.eco');
-          const type = (item.activityType || '').toLowerCase();
-          if (type.includes('bus') || type.includes('train') || type.includes('transit') || type.includes('subway')) {
-            icon = "🚌"; title = t('recommendationsPage.titles.publicTransit');
-          } else if (type.includes('car') || type.includes('transport') || type.includes('taxi') || type.includes('flight') || type.includes('petrol') || type.includes('diesel')) {
-            icon = "🚗"; title = t('recommendationsPage.titles.transport');
-          } else if (type.includes('beef') || type.includes('meat') || type.includes('food') || type.includes('lamb') || type.includes('chicken') || type.includes('dairy')) {
-            icon = "🍔"; title = t('recommendationsPage.titles.diet');
-          } else if (type.includes('energy') || type.includes('electricity') || type.includes('grid')) {
-            icon = "⚡"; title = t('recommendationsPage.titles.energy');
-          } else if (type.includes('furniture')) {
-            icon = "🛋️"; title = t('recommendationsPage.titles.home');
-          } else if (type.includes('clothing') || type.includes('shopping')) {
-            icon = "🛍️"; title = t('recommendationsPage.titles.shopping');
-          }
+        const formatted = dedupeRecommendations(data).map((item, index) => {
+          const { icon, title } = getRecommendationMeta(item.activityType, t);
+          const isGemini = String(item.source || '').toUpperCase() === 'GEMINI' && Boolean(item.tip?.trim());
 
           return {
-            id: index,
+            id: `${item.activityType || 'rec'}-${index}`,
             icon,
             title,
             detail: getLocalizedTip(item, t),
-            impact: item.emissions ? formatEmission(item.emissions, 2, t) : t('dashboard.impactLow', { defaultValue: 'Low Impact' }),
-            tag: t('dashboard.aiTip', { defaultValue: 'AI Tip' }),
-            tagColor: 'amber'
+            impact: item.emissions > 0 ? formatEmission(item.emissions, 2, t) : t('dashboard.impactLow', { defaultValue: 'Low Impact' }),
+            tag: isGemini
+              ? t('dashboard.aiTip', { defaultValue: 'AI Tip' })
+              : t('dashboard.ecoTip', { defaultValue: 'Eco Tip' }),
+            tagColor: isGemini ? 'amber' : 'emerald'
           };
         });
         setRecommendations(formatted);
@@ -222,7 +201,7 @@ export default function DashboardPage() {
         setPercentile(data.percentile);
       })
       .catch((err) => console.error('Failed to load user percentile:', err));
-  }, [user, t]);
+  }, [user, t, i18n.language]);
 
   // Load backend stats on mount or when activity is logged
   useEffect(() => {

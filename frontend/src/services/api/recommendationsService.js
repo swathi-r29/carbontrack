@@ -1,8 +1,11 @@
 import axiosInstance from '@/config/axiosConfig';
 
 class RecommendationsService {
-  async getRecommendations() {
-    const { data } = await axiosInstance.get('/analytics/recommendations');
+  async getRecommendations(language) {
+    const config = language
+      ? { headers: { 'Accept-Language': language } }
+      : undefined;
+    const { data } = await axiosInstance.get('/analytics/recommendations', config);
     return data;
   }
 }

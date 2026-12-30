@@ -44,12 +44,18 @@ public class GeminiClientService {
         geminiCooldownUntilMs = System.currentTimeMillis() + millis;
     }
 
+    public record AiGenerationResult(String text, boolean fromGemini) {}
+
     public String generateRecommendation(String prompt) {
         return generateRecommendation(prompt, prompt, null, null, null, 0.0, null);
     }
 
     public String generateRecommendation(String prompt, String userMessage, String username, String email, Double totalEmissions, List<ActivityLog> logs) {
         return generateRecommendation(prompt, userMessage, username, email, totalEmissions, 0.0, logs);
+    }
+
+    public AiGenerationResult generateRecommendationResult(String prompt, String userMessage) {
+        return generateRecommendationResult(prompt, userMessage, null, null, null, 0.0, null);
     }
 
     public boolean isLiveAiAvailable() {
@@ -90,8 +96,15 @@ public class GeminiClientService {
     }
 
     public String generateRecommendation(String prompt, String userMessage, String username, String email, Double totalEmissions, Double todayEmissions, List<ActivityLog> logs) {
+        return generateRecommendationResult(prompt, userMessage, username, email, totalEmissions, todayEmissions, logs).text();
+    }
+
+    public AiGenerationResult generateRecommendationResult(String prompt, String userMessage, String username, String email, Double totalEmissions, Double todayEmissions, List<ActivityLog> logs) {
         if (!isApiKeyConfigured() || isGeminiInCooldown()) {
-            return getPersonalizedFallback(userMessage, username, email, totalEmissions, todayEmissions, logs);
+            return new AiGenerationResult(
+                    getPersonalizedFallback(userMessage, username, email, totalEmissions, todayEmissions, logs),
+                    false
+            );
         }
 
         try {
@@ -112,17 +125,24 @@ public class GeminiClientService {
             String url = geminiApiUrl + "?key=" + geminiApiKey.trim();
             String responseStr = restTemplate.postForObject(url, request, String.class);
 
-            return extractGeminiText(responseStr);
+            String text = extractGeminiText(responseStr);
+            return new AiGenerationResult(text.trim(), true);
 
         } catch (org.springframework.web.client.HttpStatusCodeException e) {
             int code = e.getStatusCode().value();
             tripCooldown((code == 400 || code == 401 || code == 403 || code == 404) ? 300_000L : 60_000L);
             System.out.println("Gemini API HTTP " + e.getStatusCode() + " (recommendation). Using personalized fallback.");
-            return getPersonalizedFallback(userMessage, username, email, totalEmissions, todayEmissions, logs);
+            return new AiGenerationResult(
+                    getPersonalizedFallback(userMessage, username, email, totalEmissions, todayEmissions, logs),
+                    false
+            );
         } catch (Exception e) {
             tripCooldown(60_000L);
             System.out.println("Gemini API unavailable (" + e.getClass().getSimpleName() + "). Using personalized fallback.");
-            return getPersonalizedFallback(userMessage, username, email, totalEmissions, todayEmissions, logs);
+            return new AiGenerationResult(
+                    getPersonalizedFallback(userMessage, username, email, totalEmissions, todayEmissions, logs),
+                    false
+            );
         }
     }
 
