@@ -158,10 +158,10 @@ export default function DashboardPage() {
         const mapped = (data.all || []).slice(0, 5).map((u) => ({
           rank: u.rank,
           username: u.username,
-          monthly: u.totalEmissionsSaved,
+          monthly: u.totalCO2Emitted ?? 0,
           badge: u.rank === 1 ? '🏆' : u.rank === 2 ? '🥈' : u.rank === 3 ? '🥉' : null,
           delta: 0,
-          isCurrentUser: u.userId === user?.userId,
+          isCurrentUser: Boolean(u.currentUser),
         }));
         setLeaderboardEntries(mapped);
       })

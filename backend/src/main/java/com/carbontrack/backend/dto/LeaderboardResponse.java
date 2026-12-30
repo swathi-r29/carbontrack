@@ -10,6 +10,7 @@ public class LeaderboardResponse {
 
     // Dynamic community overview stats
     private long totalCommunityMembers;
+    private double totalCO2Emitted;
     private double totalCO2Saved;
     private long activitiesLoggedToday;
     private long activeChallenges;
@@ -25,6 +26,7 @@ public class LeaderboardResponse {
                                LeaderboardUserResponse currentUser,
                                Long timestamp,
                                long totalCommunityMembers,
+                               double totalCO2Emitted,
                                double totalCO2Saved,
                                long activitiesLoggedToday,
                                long activeChallenges,
@@ -35,11 +37,26 @@ public class LeaderboardResponse {
         this.currentUser = currentUser;
         this.timestamp = timestamp;
         this.totalCommunityMembers = totalCommunityMembers;
+        this.totalCO2Emitted = totalCO2Emitted;
         this.totalCO2Saved = totalCO2Saved;
         this.activitiesLoggedToday = activitiesLoggedToday;
         this.activeChallenges = activeChallenges;
         this.recentAchievements = recentAchievements;
         this.dailyTrends = dailyTrends;
+    }
+
+    public LeaderboardResponse(List<LeaderboardUserResponse> topThree,
+                               List<LeaderboardUserResponse> all,
+                               LeaderboardUserResponse currentUser,
+                               Long timestamp,
+                               long totalCommunityMembers,
+                               double totalCO2Saved,
+                               long activitiesLoggedToday,
+                               long activeChallenges,
+                               List<RecentAchievementDto> recentAchievements,
+                               List<DailyTrendDto> dailyTrends) {
+        this(topThree, all, currentUser, timestamp, totalCommunityMembers, 0.0, totalCO2Saved,
+                activitiesLoggedToday, activeChallenges, recentAchievements, dailyTrends);
     }
 
     public List<LeaderboardUserResponse> getTopThree() { return topThree; }
@@ -56,6 +73,9 @@ public class LeaderboardResponse {
 
     public long getTotalCommunityMembers() { return totalCommunityMembers; }
     public void setTotalCommunityMembers(long totalCommunityMembers) { this.totalCommunityMembers = totalCommunityMembers; }
+
+    public double getTotalCO2Emitted() { return totalCO2Emitted; }
+    public void setTotalCO2Emitted(double totalCO2Emitted) { this.totalCO2Emitted = totalCO2Emitted; }
 
     public double getTotalCO2Saved() { return totalCO2Saved; }
     public void setTotalCO2Saved(double totalCO2Saved) { this.totalCO2Saved = totalCO2Saved; }

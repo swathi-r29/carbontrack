@@ -87,29 +87,28 @@ export default function CommunityDetailsPage() {
   const rawUsers = leaderboardData?.all || [];
   const topThree = leaderboardData?.topThree || rawUsers.slice(0, 3);
   const totalMembers = leaderboardData?.totalCommunityMembers || rawUsers.length;
-  const totalCO2Saved = Number(leaderboardData?.totalCO2Saved) || 0;
+  const totalCO2Emitted = Number(leaderboardData?.totalCO2Emitted) || 0;
   const activitiesToday = Number(leaderboardData?.activitiesLoggedToday) || 0;
   const activeChallengesCount = challenges.length || leaderboardData?.activeChallenges || 0;
   const recentAchievements = leaderboardData?.recentAchievements || [];
   const dailyTrends = (leaderboardData?.dailyTrends || []).map(item => {
-    const co2Val = Number(item.co2 != null ? item.co2 : item.co2Saved != null ? item.co2Saved : 0) || 0;
+    const co2Val = Number(item.co2 ?? 0) || 0;
     const countVal = Number(item.activityCount != null ? item.activityCount : item.activities != null ? item.activities : 0) || 0;
     return {
       day: item.day,
       co2: co2Val,
-      co2Saved: co2Val,
       activityCount: countVal,
       activities: countVal
     };
   });
 
-  // Computed Real-World Environmental Equivalences
-  const treesPlanted = Math.round(totalCO2Saved / 21.0);
-  const cleanEnergyKwh = Math.round(totalCO2Saved / 0.4);
-  const milesAvoided = Math.round(totalCO2Saved / 0.404);
-  const waterConservedGal = Math.round(totalCO2Saved * 1.5);
-  const flightsAvoided = (totalCO2Saved / 90.0).toFixed(1);
-  const phonesCharged = Math.round(totalCO2Saved * 120);
+  // Reference equivalences for scale comparison of tracked community emissions (NOT claimed as offsets/savings)
+  const treesPlanted = Math.round(totalCO2Emitted / 21.0);
+  const cleanEnergyKwh = Math.round(totalCO2Emitted / 0.4);
+  const milesAvoided = Math.round(totalCO2Emitted / 0.404);
+  const waterConservedGal = Math.round(totalCO2Emitted * 1.5);
+  const flightsAvoided = (totalCO2Emitted / 90.0).toFixed(1);
+  const phonesCharged = Math.round(totalCO2Emitted * 120);
 
   // Filtered achievements feed
   const filteredAchievements = recentAchievements.filter(item => {
@@ -180,7 +179,7 @@ export default function CommunityDetailsPage() {
               Collective Carbon Neutrality Movement
             </div>
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-black text-white tracking-tight leading-tight">
-              Together, our community has offset <span className="text-emerald-400 underline decoration-emerald-500/40">{totalCO2Saved.toLocaleString(undefined, { maximumFractionDigits: 1 })} kg CO₂e</span>.
+              Together, our community has tracked <span className="text-emerald-400 underline decoration-emerald-500/40">{totalCO2Emitted.toLocaleString(undefined, { maximumFractionDigits: 1 })} kg CO₂e</span> in logged emissions.
             </h2>
             <p className="text-xs sm:text-sm text-slate-300 max-w-xl leading-relaxed">
               Every verified activity logged by our members contributes to a cleaner, greener planet. Real-time telemetry tracked directly from user logs and certified emission factors.
@@ -242,10 +241,10 @@ export default function CommunityDetailsPage() {
             <div className="p-4 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-md">
               <div className="flex items-center gap-2 text-teal-400 mb-1">
                 <Shield className="w-4 h-4" />
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300">Data Integrity</span>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300">Tracking Status</span>
               </div>
-              <p className="text-2xl font-black text-white">100%</p>
-              <p className="text-[10px] text-slate-400 mt-0.5">Verified database records</p>
+              <p className="text-2xl font-black text-white">Live</p>
+              <p className="text-[10px] text-slate-400 mt-0.5">Logged emissions (not offsets)</p>
             </div>
           </div>
         </div>
@@ -259,7 +258,7 @@ export default function CommunityDetailsPage() {
               <span>🌍</span> Planetary Impact Equivalences
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-              What our collective {totalCO2Saved.toFixed(0)} kg CO₂ reduction actually translates to in nature:
+              Emission-scale context for the {totalCO2Emitted.toFixed(0)} kg CO₂e logged by the community (not verified offsets):
             </p>
           </div>
           <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-xl border border-emerald-500/20">

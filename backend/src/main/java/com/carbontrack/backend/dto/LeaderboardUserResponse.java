@@ -7,6 +7,7 @@ public class LeaderboardUserResponse {
     private Long userId;
     private String username;
     private Integer rank;
+    private Double totalCO2Emitted;
     private Double totalCO2Saved;
     private Double totalEmissionsSaved;
     private Integer activityCount;
@@ -29,14 +30,15 @@ public class LeaderboardUserResponse {
         this(userId, username, rank, totalCO2Saved, totalEmissionsSaved, activityCount, badges, badge, footprintScore, categoryStrength, habitTip, currentUser, organisationId, false, null);
     }
 
-    public LeaderboardUserResponse(Long userId, String username, Integer rank, Double totalCO2Saved,
-                                   Double totalEmissionsSaved, Integer activityCount, List<String> badges,
-                                   String badge, Integer footprintScore, String categoryStrength,
-                                   String habitTip, Boolean currentUser, Long organisationId,
-                                   Boolean isAnonymous, String anonymousName) {
+    public LeaderboardUserResponse(Long userId, String username, Integer rank, Double totalCO2Emitted,
+                                   Double totalCO2Saved, Double totalEmissionsSaved, Integer activityCount,
+                                   List<String> badges, String badge, Integer footprintScore,
+                                   String categoryStrength, String habitTip, Boolean currentUser,
+                                   Long organisationId, Boolean isAnonymous, String anonymousName) {
         this.userId = userId;
         this.username = username;
         this.rank = rank;
+        this.totalCO2Emitted = totalCO2Emitted;
         this.totalCO2Saved = totalCO2Saved;
         this.totalEmissionsSaved = totalEmissionsSaved;
         this.activityCount = activityCount;
@@ -51,6 +53,16 @@ public class LeaderboardUserResponse {
         this.anonymousName = anonymousName;
     }
 
+    public LeaderboardUserResponse(Long userId, String username, Integer rank, Double totalCO2Saved,
+                                   Double totalEmissionsSaved, Integer activityCount, List<String> badges,
+                                   String badge, Integer footprintScore, String categoryStrength,
+                                   String habitTip, Boolean currentUser, Long organisationId,
+                                   Boolean isAnonymous, String anonymousName) {
+        this(userId, username, rank, 0.0, totalCO2Saved, totalEmissionsSaved, activityCount, badges,
+                badge, footprintScore, categoryStrength, habitTip, currentUser, organisationId,
+                isAnonymous, anonymousName);
+    }
+
     public Long getOrganisationId() { return organisationId; }
     public void setOrganisationId(Long organisationId) { this.organisationId = organisationId; }
 
@@ -63,6 +75,9 @@ public class LeaderboardUserResponse {
 
     public Integer getRank() { return rank; }
     public void setRank(Integer rank) { this.rank = rank; }
+
+    public Double getTotalCO2Emitted() { return totalCO2Emitted; }
+    public void setTotalCO2Emitted(Double totalCO2Emitted) { this.totalCO2Emitted = totalCO2Emitted; }
 
     public Double getTotalCO2Saved() { return totalCO2Saved; }
     public void setTotalCO2Saved(Double totalCO2Saved) { this.totalCO2Saved = totalCO2Saved; }

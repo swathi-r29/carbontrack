@@ -102,7 +102,7 @@ export default function LeaderboardTopThree({ users = [] }) {
                 <div>
                   <p className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">CO₂ Emitted</p>
                   <p className="text-lg font-bold text-[#1b4332] dark:text-green-400 leading-tight">
-                    {user.totalCO2Saved.toLocaleString('en-US', { maximumFractionDigits: 1 })}
+                    {(user.totalCO2Emitted ?? 0).toLocaleString('en-US', { maximumFractionDigits: 1 })}
                     <span className="text-xs font-medium"> kg</span>
                   </p>
                 </div>

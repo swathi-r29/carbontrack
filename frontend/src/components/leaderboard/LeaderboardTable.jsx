@@ -52,12 +52,12 @@ export default function LeaderboardTable({ users = [], currentUserId, isSearchin
       }
     },
     {
-      key: 'totalEmissionsSaved',
+      key: 'totalCO2Emitted',
       header: 'CO₂ Emitted',
       sortable: true,
       align: 'center',
       hidden: 'md',
-      render: (value) => `${value?.toLocaleString('en-US', { maximumFractionDigits: 1 }) || 0} kg`
+      render: (value) => `${(value ?? 0).toLocaleString('en-US', { maximumFractionDigits: 1 })} kg`
     },
     { key: 'activityCount', header: 'Activities', sortable: true, align: 'center', hidden: 'sm' },
     {
@@ -85,14 +85,13 @@ export default function LeaderboardTable({ users = [], currentUserId, isSearchin
 
   // Map users to row data with custom rendering
   const rowData = users.map((user, index) => ({
-    id: user.userId,
+    id: `${user.rank ?? index}-${user.username ?? 'member'}`,
     rank: user.rank,
     username: user.username,
-    totalEmissionsSaved: user.totalEmissionsSaved,
+    totalCO2Emitted: user.totalCO2Emitted ?? 0,
     activityCount: user.activityCount,
     badges: user.badges || [],
-    userId: user.userId,
-    isCurrentUser: user.userId === currentUserId,
+    isCurrentUser: Boolean(user.currentUser) || (currentUserId != null && user.userId === currentUserId),
     isTopThree: user.rank <= 3,
     isAlternate: index % 2 === 1,
     __original: user,

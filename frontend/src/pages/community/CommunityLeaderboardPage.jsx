@@ -144,8 +144,12 @@ export default function CommunityLeaderboardPage() {
       if (selectedSort === 'streak') {
         return (b.streak || 0) - (a.streak || 0);
       }
-      // Default: CO2 saved / emitted ascending
-      return (a.totalCO2Saved || 0) - (b.totalCO2Saved || 0);
+      // Default: lowest CO2 emitted ascending (active users first)
+      const aActive = (a.activityCount || 0) > 0;
+      const bActive = (b.activityCount || 0) > 0;
+      if (aActive && !bActive) return -1;
+      if (!aActive && bActive) return 1;
+      return (a.totalCO2Emitted ?? 0) - (b.totalCO2Emitted ?? 0);
     });
 
     // Re-index ranks to represent local ranking within the filtered scope (e.g. organization ranking)
@@ -162,11 +166,11 @@ export default function CommunityLeaderboardPage() {
   const topThree = searchQuery.trim() || selectedScope === 'organization' || selectedBadge !== 'all'
     ? filteredUsers.slice(0, 3)
     : (leaderboardData?.topThree || rawUsers.slice(0, 3));
-  const activeUserCard = leaderboardData?.currentUser || (rawUsers.length > 0 ? rawUsers[0] : null);
+  const activeUserCard = leaderboardData?.currentUser || null;
 
   // Dynamic API metrics
   const totalMembers = leaderboardData?.totalCommunityMembers || rawUsers.length;
-  const totalCO2Saved = leaderboardData?.totalCO2Saved || 0;
+  const totalCO2Emitted = leaderboardData?.totalCO2Emitted ?? 0;
   const activitiesToday = leaderboardData?.activitiesLoggedToday || 0;
   const activeChallenges = leaderboardData?.activeChallenges || 0;
   const recentAchievements = leaderboardData?.recentAchievements || [];
@@ -212,7 +216,7 @@ export default function CommunityLeaderboardPage() {
       {/* 1. Hero KPI Summary Cards (Dynamic Backend API Metrics) */}
       <LeaderboardHeroStats 
         totalMembers={totalMembers}
-        totalCO2Saved={totalCO2Saved}
+        totalCO2Emitted={totalCO2Emitted}
         activitiesToday={activitiesToday}
         activeChallenges={activeChallenges}
       />

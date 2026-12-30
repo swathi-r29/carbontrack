@@ -2,7 +2,7 @@ import { Users, Leaf, Flame, Trophy, TrendingUp } from 'lucide-react';
 
 export default function LeaderboardHeroStats({ 
   totalMembers = 0, 
-  totalCO2Saved = 0, 
+  totalCO2Emitted = 0, 
   activitiesToday = 0, 
   activeChallenges = 0 
 }) {
@@ -20,11 +20,11 @@ export default function LeaderboardHeroStats({
     },
     {
       id: 'co2',
-      title: 'Total CO₂ Saved',
-      value: Math.round(Number(totalCO2Saved)).toLocaleString(),
+      title: 'Total CO₂ Emitted',
+      value: Math.round(Number(totalCO2Emitted)).toLocaleString(),
       unit: 'kg CO₂e',
       icon: Leaf,
-      trend: 'Database total emissions',
+      trend: 'Tracked community emissions',
       accentColor: 'text-green-600 dark:text-green-400',
       bgColor: 'bg-green-500/10 dark:bg-green-500/20',
       borderColor: 'border-green-200/60 dark:border-green-800/40'

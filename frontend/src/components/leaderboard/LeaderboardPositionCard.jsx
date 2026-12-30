@@ -16,9 +16,9 @@ export default function LeaderboardPositionCard({ user, allUsers = [], onLogActi
   let distanceToNextRankKg = 0;
   let progressPct = 100;
 
-  if (userAbove && userAbove.userId !== user.userId) {
-    const userCO2 = user.totalCO2Saved || 0;
-    const targetCO2 = userAbove.totalCO2Saved || 0;
+  if (userAbove && userAbove.username !== user.username) {
+    const userCO2 = user.totalCO2Emitted ?? 0;
+    const targetCO2 = userAbove.totalCO2Emitted ?? 0;
 
     // In lower-emissions-is-better leaderboard, user needs to reduce emissions down to targetCO2
     if (userCO2 > targetCO2) {
@@ -73,12 +73,12 @@ export default function LeaderboardPositionCard({ user, allUsers = [], onLogActi
             <p className="text-[11px] text-slate-600 dark:text-slate-300 flex items-center gap-1.5 mt-0.5 font-medium">
               <span className="flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-bold">
                 <Leaf className="w-3 h-3" />
-                {user.totalCO2Saved?.toLocaleString() || 0} kg CO₂ Emitted
+                {(user.totalCO2Emitted ?? 0).toLocaleString()} kg CO₂ Emitted
               </span>
               <span>•</span>
               <span className="flex items-center gap-1 text-amber-600 dark:text-amber-400 font-bold">
                 <Flame className="w-3 h-3 fill-amber-500" />
-                {user.streak || (userRank % 5) + 3}d Streak
+                {user.activityCount ?? 0} logs
               </span>
             </p>
           </div>

@@ -60,18 +60,21 @@ public class LeaderboardController {
     @GetMapping("/search")
     public ResponseEntity<LeaderboardResponse> searchLeaderboard(@RequestParam("q") String query,
                                                                  @RequestParam(value = "limit", defaultValue = "50") int limit) {
-        return ResponseEntity.ok(buildLeaderboardResponse(query, limit));
+        int safeLimit = Math.max(1, Math.min(limit, 100));
+        return ResponseEntity.ok(buildLeaderboardResponse(query, safeLimit));
     }
 
     private LeaderboardResponse buildLeaderboardResponse(String searchQuery, int limit) {
+        int safeLimit = Math.max(1, Math.min(limit, 100));
         User currentUser = securityService.getCurrentUser();
+        Long currentUserOrgId = currentUser.getOrganisation() != null ? currentUser.getOrganisation().getId() : null;
         List<User> allUsers = userRepository.findAll();
         List<ActivityLog> allLogs = activityLogRepository.findAll();
         List<UserBadge> allUserBadges = userBadgeRepository.findAll();
         List<Badge> allBadges = badgeRepository.findAll();
 
         List<LeaderboardUserResponse> rankedUsers = calculateLeaderboard(
-                currentUser.getId(), allUsers, allLogs, allUserBadges, allBadges);
+                currentUser.getId(), currentUserOrgId, allUsers, allLogs, allUserBadges, allBadges);
         String normalisedQuery = searchQuery == null ? "" : searchQuery.trim().toLowerCase(Locale.ROOT);
         List<LeaderboardUserResponse> list = rankedUsers.stream()
                 .filter(user -> normalisedQuery.isEmpty()
@@ -86,11 +89,11 @@ public class LeaderboardController {
 
         // all (filtered and limited)
         List<LeaderboardUserResponse> all = list.stream()
-                .limit(limit)
+                .limit(safeLimit)
                 .collect(Collectors.toList());
 
-        // current user
-        LeaderboardUserResponse curUserResp = list.stream()
+        // current user (resolved against full ranking so filtering/search never hides self)
+        LeaderboardUserResponse curUserResp = rankedUsers.stream()
                 .filter(u -> u.getUserId().equals(currentUser.getId()))
                 .findFirst()
                 .orElse(null);
@@ -108,9 +111,11 @@ public class LeaderboardController {
 
         long totalCommunityMembers = validUsers.size();
 
-        double totalCO2Saved = allLogs.stream()
+        double totalCO2Emitted = allLogs.stream()
                 .mapToDouble(l -> l.getCalculatedEmissions() != null ? l.getCalculatedEmissions() : 0.0)
                 .sum();
+        // Verified CO2 savings tracking is not yet implemented — never report emissions as savings.
+        double totalCO2Saved = 0.0;
 
         LocalDate today = LocalDate.now();
         long activitiesLoggedToday = allLogs.stream()
@@ -119,7 +124,7 @@ public class LeaderboardController {
 
         long activeChallenges = challengeRepository.count();
 
-        // Build Dynamic Recent Achievements Stream (reuses fetched data)
+        // Build Dynamic Recent Achievements Stream (reuses fetched data, hides anonymous usernames)
         List<RecentAchievementDto> recentAchievements = buildRecentAchievements(
                 currentUser.getId(), validUsers, allLogs, allUserBadges, allBadges);
 
@@ -132,6 +137,7 @@ public class LeaderboardController {
                 curUserResp,
                 System.currentTimeMillis() / 1000L,
                 totalCommunityMembers,
+                totalCO2Emitted,
                 totalCO2Saved,
                 activitiesLoggedToday,
                 activeChallenges,
@@ -148,12 +154,7 @@ public class LeaderboardController {
         List<RecentAchievementDto> list = new ArrayList<>();
         Map<Long, String> userNameMap = new HashMap<>();
         for (User u : validUsers) {
-            boolean isSelf = u.getId().equals(currentUserId);
-            if (u.getIsAnonymous() != null && u.getIsAnonymous() && !isSelf) {
-                userNameMap.put(u.getId(), "Anonymous User #" + (u.getId() % 10000));
-            } else {
-                userNameMap.put(u.getId(), u.getUsername());
-            }
+            userNameMap.put(u.getId(), resolveDisplayName(u, currentUserId));
         }
 
         LocalDate today = LocalDate.now();
@@ -210,13 +211,14 @@ public class LeaderboardController {
             }
         }
 
-        // 3. Add Recent Member Registrations if space permits
+        // 3. Add Recent Member Registrations if space permits (respects anonymity)
         if (list.size() < 6) {
             for (int i = validUsers.size() - 1; i >= 0 && list.size() < 6; i--) {
                 User u = validUsers.get(i);
+                String safeName = userNameMap.getOrDefault(u.getId(), resolveDisplayName(u, currentUserId));
                 list.add(new RecentAchievementDto(
                         u.getId(),
-                        u.getUsername(),
+                        safeName,
                         "joined community",
                         "Welcome new member",
                         "join",
@@ -252,6 +254,7 @@ public class LeaderboardController {
     }
 
     private List<LeaderboardUserResponse> calculateLeaderboard(Long currentUserId,
+                                                               Long currentUserOrgId,
                                                                List<User> users,
                                                                List<ActivityLog> allLogs,
                                                                List<UserBadge> allUserBadges,
@@ -265,7 +268,7 @@ public class LeaderboardController {
                 .collect(Collectors.groupingBy(UserBadge::getUserId));
 
         Map<Long, Badge> badgeMap = allBadges.stream()
-                .collect(Collectors.toMap(Badge::getId, b -> b));
+                .collect(Collectors.toMap(Badge::getId, b -> b, (a, b) -> a));
 
         List<LeaderboardUserResponse> responseList = new ArrayList<>();
 
@@ -281,11 +284,9 @@ public class LeaderboardController {
 
             List<ActivityLog> userLogs = logsByUser.getOrDefault(user.getId(), Collections.emptyList());
             int activityCount = userLogs.size();
-            double totalEmissions = userLogs.stream()
+            double totalCO2Emitted = userLogs.stream()
                     .mapToDouble(l -> l.getCalculatedEmissions() != null ? l.getCalculatedEmissions() : 0.0)
                     .sum();
-
-            double totalCO2Emitted = totalEmissions;
 
             List<UserBadge> userBadges = userBadgesByUser.getOrDefault(user.getId(), Collections.emptyList());
             List<String> badges = userBadges.stream()
@@ -299,23 +300,23 @@ public class LeaderboardController {
             int footprintScore = Math.max(0, Math.min(100,
                     100 - (int) Math.round(totalCO2Emitted)));
 
-            String displayName = user.getUsername();
             boolean isSelf = user.getId().equals(currentUserId);
-            boolean isAnon = user.getIsAnonymous() != null && user.getIsAnonymous();
-            String customAnonName = (user.getAnonymousName() != null && !user.getAnonymousName().isBlank())
-                    ? user.getAnonymousName().trim()
-                    : "Anonymous User #" + (user.getId() % 10000);
+            boolean isAnon = Boolean.TRUE.equals(user.getIsAnonymous());
+            String customAnonName = isAnon ? resolveAnonymousLabel(user) : null;
+            String displayName = isAnon ? customAnonName : user.getUsername();
 
-            if (isAnon) {
-                displayName = customAnonName;
-            }
+            Long userOrgId = user.getOrganisation() != null ? user.getOrganisation().getId() : null;
+            Long exposedOrgId = (!isAnon || isSelf || (userOrgId != null && userOrgId.equals(currentUserOrgId)))
+                    ? userOrgId
+                    : null;
 
             responseList.add(new LeaderboardUserResponse(
                     user.getId(),
                     displayName,
                     0,
                     totalCO2Emitted,
-                    totalCO2Emitted,
+                    0.0,
+                    0.0,
                     activityCount,
                     badges,
                     badge,
@@ -323,103 +324,46 @@ public class LeaderboardController {
                     strength.label(),
                     strength.tip(),
                     isSelf,
-                    user.getOrganisation() != null ? user.getOrganisation().getId() : null,
+                    exposedOrgId,
                     isAnon,
-                    customAnonName
+                    isAnon ? customAnonName : null
             ));
         }
 
+        // Active users ranked by lowest logged CO2e emitted; inactive users follow alphabetically.
         responseList.sort((a, b) -> {
             boolean aActive = a.getActivityCount() > 0;
             boolean bActive = b.getActivityCount() > 0;
             if (aActive && !bActive) return -1;
             if (!aActive && bActive) return 1;
             if (aActive && bActive) {
-                int cmp = Double.compare(a.getTotalCO2Saved(), b.getTotalCO2Saved());
+                int cmp = Double.compare(a.getTotalCO2Emitted(), b.getTotalCO2Emitted());
                 if (cmp != 0) return cmp;
-                return (a.getUsername() != null ? a.getUsername() : "").compareToIgnoreCase(b.getUsername() != null ? b.getUsername() : "");
             }
-            return (a.getUsername() != null ? a.getUsername() : "").compareToIgnoreCase(b.getUsername() != null ? b.getUsername() : "");
+            return (a.getUsername() != null ? a.getUsername() : "")
+                    .compareToIgnoreCase(b.getUsername() != null ? b.getUsername() : "");
         });
 
-        final List<String> LEADERBOARD_BADGES = List.of(
-            "Earth Savior", "Community Leader", "Top Saver", "Eco Warrior"
-        );
-
-        Map<String, Badge> badgeByName = new HashMap<>();
-        for (Badge b : allBadges) {
-            if (b.getName() != null) badgeByName.put(b.getName(), b);
-        }
-
-        Set<Long> rankedUserIds = responseList.stream().map(LeaderboardUserResponse::getUserId).collect(Collectors.toSet());
-
-        // Determine desired top-3 leaderboard badges without querying per user
-        Map<String, UserBadge> desiredBadges = new LinkedHashMap<>();
-        for (int i = 0; i < Math.min(3, responseList.size()); i++) {
-            LeaderboardUserResponse ur = responseList.get(i);
-            int rank = i + 1;
-            if (ur.getActivityCount() > 0) {
-                if (rank == 1) {
-                    putDesiredBadge(ur.getUserId(), "Earth Savior", "Awarded to the #1 user on the global leaderboard.", badgeByName, desiredBadges);
-                    long achievedGoalCount = goalRepository.findByUserIdAndStatus(ur.getUserId(), "ACHIEVED").size();
-                    if (achievedGoalCount >= 3) {
-                        putDesiredBadge(ur.getUserId(), "Community Leader", "Ranked #1 on the leaderboard with 3 or more goals achieved.", badgeByName, desiredBadges);
-                    }
-                } else if (rank == 2) {
-                    putDesiredBadge(ur.getUserId(), "Top Saver", "Awarded to the #2 user on the global leaderboard.", badgeByName, desiredBadges);
-                } else if (rank == 3) {
-                    putDesiredBadge(ur.getUserId(), "Eco Warrior", "Awarded to the #3 user on the global leaderboard.", badgeByName, desiredBadges);
-                }
-            }
-        }
         for (int i = 0; i < responseList.size(); i++) {
             responseList.get(i).setRank(i + 1);
         }
 
-        // Diff existing vs desired so unchanged leaderboard GETs perform ZERO DB writes
-        List<UserBadge> toDelete = new ArrayList<>();
-        Set<String> keptKeys = new HashSet<>();
-        for (UserBadge ub : allUserBadges) {
-            Badge b = badgeMap.get(ub.getBadgeId());
-            if (b != null && LEADERBOARD_BADGES.contains(b.getName()) && rankedUserIds.contains(ub.getUserId())) {
-                String key = ub.getUserId() + ":" + ub.getBadgeId();
-                if (desiredBadges.containsKey(key) && keptKeys.add(key)) {
-                    continue;
-                }
-                toDelete.add(ub);
-            }
-        }
-        List<UserBadge> toAward = new ArrayList<>();
-        for (Map.Entry<String, UserBadge> entry : desiredBadges.entrySet()) {
-            if (!keptKeys.contains(entry.getKey())) {
-                toAward.add(entry.getValue());
-            }
-        }
-        if (!toDelete.isEmpty()) {
-            userBadgeRepository.deleteAll(toDelete);
-        }
-        if (!toAward.isEmpty()) {
-            userBadgeRepository.saveAll(toAward);
-        }
-
+        // Strictly read-only GET handler: never write/delete badge rows on leaderboard reads.
         return responseList;
     }
 
-    private void putDesiredBadge(Long userId, String badgeName, String description,
-                                 Map<String, Badge> badgeByName, Map<String, UserBadge> desired) {
-        Badge badge = badgeByName.computeIfAbsent(badgeName, name -> {
-            Badge created = new Badge();
-            created.setName(name);
-            created.setDescription(description);
-            created.setTriggerType("LEADERBOARD");
-            created.setThreshold(0.0);
-            return badgeRepository.save(created);
-        });
-        String key = userId + ":" + badge.getId();
-        UserBadge userBadge = new UserBadge();
-        userBadge.setUserId(userId);
-        userBadge.setBadgeId(badge.getId());
-        desired.putIfAbsent(key, userBadge);
+    private String resolveDisplayName(User user, Long currentUserId) {
+        if (Boolean.TRUE.equals(user.getIsAnonymous()) && !user.getId().equals(currentUserId)) {
+            return resolveAnonymousLabel(user);
+        }
+        return user.getUsername();
+    }
+
+    private String resolveAnonymousLabel(User user) {
+        if (user.getAnonymousName() != null && !user.getAnonymousName().isBlank()) {
+            return user.getAnonymousName().trim();
+        }
+        return "Anonymous User #" + (user.getId() % 10000);
     }
 
     private CategoryStrength determineCategoryStrength(List<ActivityLog> logs) {
