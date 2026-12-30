@@ -1,6 +1,7 @@
 /**
  * Formatting helpers used across the dashboard.
  */
+import { getActiveDocumentLanguage, getIntlLocale } from './localeHelpers.js';
 
 /**
  * Format a CO₂e value with smart unit scaling.
@@ -23,9 +24,10 @@ export function formatEmission(kg, decimals = 2, t = null) {
 /**
  * Format a date string or Date object to a readable locale date.
  */
-export function formatDate(value, options = {}) {
+export function formatDate(value, options = {}, lang = null) {
   if (!value) return '—';
-  return new Intl.DateTimeFormat('en-GB', {
+  const locale = getIntlLocale(lang || getActiveDocumentLanguage());
+  return new Intl.DateTimeFormat(locale, {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
@@ -36,9 +38,10 @@ export function formatDate(value, options = {}) {
 /**
  * Format a number with thousand separators.
  */
-export function formatNumber(value, decimals = 0) {
+export function formatNumber(value, decimals = 0, lang = null) {
   if (value === null || value === undefined) return '—';
-  return new Intl.NumberFormat('en-GB', {
+  const locale = getIntlLocale(lang || getActiveDocumentLanguage());
+  return new Intl.NumberFormat(locale, {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   }).format(value);

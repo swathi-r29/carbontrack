@@ -74,7 +74,7 @@ export function AuthProvider({ children }) {
         updateUserLanguage(lng).catch(() => {});
       });
     };
-    syncLang(i18n.language || localStorage.getItem('i18nextLng') || 'en');
+    syncLang(i18n.resolvedLanguage || i18n.language || localStorage.getItem('i18nextLng') || 'en');
     i18n.on('languageChanged', syncLang);
     return () => {
       i18n.off('languageChanged', syncLang);
