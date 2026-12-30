@@ -412,7 +412,7 @@ export default function HowItWorksPage() {
                       key={opt.id}
                       type="button"
                       onClick={() => setCalcSubtype(opt.id)}
-                      className={`p-3 rounded-xl text-left text-xs font-semibold transition border ${
+                      className={`p-3 rounded-xl text-start text-xs font-semibold transition border ${
                         calcSubtype === opt.id
                           ? 'bg-[#0F2E22] border-emerald-500 text-emerald-300 shadow-sm'
                           : 'bg-white/[0.03] border-white/10 text-slate-400 hover:border-white/20'
@@ -462,7 +462,7 @@ export default function HowItWorksPage() {
                 <span className="text-5xl sm:text-6xl font-black text-white font-mono tracking-tight">
                   {liveCo2}
                 </span>
-                <span className="text-sm font-bold text-emerald-400 ml-2">kg CO₂e</span>
+                <span className="text-sm font-bold text-emerald-400 ms-2">kg CO₂e</span>
               </div>
 
               <p className="text-xs text-slate-300 font-medium mb-6">
@@ -470,7 +470,7 @@ export default function HowItWorksPage() {
               </p>
 
               {/* Equivalence Cards */}
-              <div className="grid grid-cols-2 gap-3 w-full pt-4 border-t border-white/10 text-left">
+              <div className="grid grid-cols-2 gap-3 w-full pt-4 border-t border-white/10 text-start">
                 <div className="p-2.5 rounded-xl bg-black/30 border border-white/5 flex items-center gap-2.5">
                   <TreeDeciduous className="h-5 w-5 text-emerald-400 shrink-0" />
                   <div>
@@ -567,7 +567,7 @@ export default function HowItWorksPage() {
                 <button
                   type="button"
                   onClick={() => setOpenFaq(isOpen ? -1 : idx)}
-                  className="w-full p-5 text-left flex items-center justify-between gap-4 font-bold text-sm sm:text-base text-slate-100 hover:text-emerald-300 transition-colors"
+                  className="w-full p-5 text-start flex items-center justify-between gap-4 font-bold text-sm sm:text-base text-slate-100 hover:text-emerald-300 transition-colors"
                 >
                   <span>{faq.q}</span>
                   {isOpen ? (

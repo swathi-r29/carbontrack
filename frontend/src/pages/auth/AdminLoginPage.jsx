@@ -79,12 +79,12 @@ export default function AdminLoginPage() {
                 {t('adminPage.adminEmail', { defaultValue: 'Admin Email Address' })}
               </label>
               <div className="relative">
-                <Mail className="w-4 h-4 absolute left-3.5 top-3.5 text-purple-400" />
+                <Mail className="w-4 h-4 absolute start-3.5 top-3.5 text-purple-400" />
                 <Input
                   type="email"
                   placeholder="admin@example.com"
                   error={errors.email?.message}
-                  className="pl-10 bg-slate-950/60 border-purple-500/30 text-white placeholder-slate-500 focus:border-purple-400 focus:ring-purple-400 text-sm py-2.5"
+                  className="ps-10 bg-slate-950/60 border-purple-500/30 text-white placeholder-slate-500 focus:border-purple-400 focus:ring-purple-400 text-sm py-2.5"
                   {...register('email')}
                 />
               </div>
@@ -95,12 +95,12 @@ export default function AdminLoginPage() {
                 {t('adminPage.adminPassword', { defaultValue: 'Admin Password' })}
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 absolute left-3.5 top-3.5 text-purple-400" />
+                <Lock className="w-4 h-4 absolute start-3.5 top-3.5 text-purple-400" />
                 <Input
                   type="password"
                   placeholder="••••••••"
                   error={errors.password?.message}
-                  className="pl-10 bg-slate-950/60 border-purple-500/30 text-white placeholder-slate-500 focus:border-purple-400 focus:ring-purple-400 text-sm py-2.5"
+                  className="ps-10 bg-slate-950/60 border-purple-500/30 text-white placeholder-slate-500 focus:border-purple-400 focus:ring-purple-400 text-sm py-2.5"
                   {...register('password')}
                 />
               </div>

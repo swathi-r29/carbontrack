@@ -17,7 +17,7 @@ export default function FloatingLogButton({ onClick }) {
       onClick={handleClick}
       aria-label="Log new activity"
       className="
-        fixed bottom-6 right-24 z-40
+        fixed bottom-6 end-24 z-40
         flex items-center gap-2.5 px-5 py-3.5 rounded-full
         bg-gradient-to-r from-emerald-600 to-green-500 hover:from-emerald-500 hover:to-green-400
         text-white font-extrabold text-sm tracking-wide

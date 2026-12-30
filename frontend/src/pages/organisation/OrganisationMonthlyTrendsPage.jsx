@@ -468,7 +468,7 @@ export default function OrganisationMonthlyTrendsPage({ data, loading, error, on
                     </PieChart>
                   </ResponsiveContainer>
                 </div>
-                <div className="space-y-2 overflow-y-auto pr-1">
+                <div className="space-y-2 overflow-y-auto pe-1">
                   {derived.categoryTotals.map((cat, index) => (
                     <div key={cat.name} className="rounded-lg border border-slate-100 p-2 dark:border-slate-800/80">
                       <div className="flex items-center justify-between gap-2 text-xs">
@@ -556,7 +556,7 @@ export default function OrganisationMonthlyTrendsPage({ data, loading, error, on
                 </BarChart>
               </ResponsiveContainer>
             ) : deptMode === 'ranking' ? (
-              <div className="h-full space-y-2 overflow-y-auto pr-1">
+              <div className="h-full space-y-2 overflow-y-auto pe-1">
                 {derived.departmentTotals.map((dept, index) => (
                   <div key={dept.name} className="rounded-lg border border-slate-100 p-2.5 dark:border-slate-800/80">
                     <div className="flex items-center justify-between gap-2 text-xs">

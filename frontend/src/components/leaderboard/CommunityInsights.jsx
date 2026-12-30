@@ -88,7 +88,7 @@ export default function CommunityInsights({ totalCO2Saved = 0 }) {
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 pl-0.5">
+              <div className="flex items-center gap-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 ps-0.5">
                 <TrendingUp className="w-3 h-3" />
                 <span>{item.trend}</span>
               </div>

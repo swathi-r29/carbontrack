@@ -69,7 +69,7 @@ export default function Badge({
         <button
           type="button"
           onClick={onRemove}
-          className="ml-0.5 -mr-0.5 rounded-full p-0.5 hover:bg-black/10 dark:hover:bg-white/10 transition-colors"
+          className="ms-0.5 -me-0.5 rounded-full p-0.5 hover:bg-black/10 dark:hover:bg-white/10 transition-colors"
           aria-label="Remove"
         >
           <svg className="h-2.5 w-2.5" fill="currentColor" viewBox="0 0 20 20" aria-hidden="true">

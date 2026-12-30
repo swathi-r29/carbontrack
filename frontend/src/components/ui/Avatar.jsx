@@ -70,7 +70,7 @@ export default function Avatar({
 
       {status && (
         <span
-          className={`absolute bottom-0 right-0 ${statusSize} rounded-full ${STATUS_COLORS[status]} ring-2 ring-white dark:ring-slate-900`}
+          className={`absolute bottom-0 end-0 ${statusSize} rounded-full ${STATUS_COLORS[status]} ring-2 ring-white dark:ring-slate-900`}
           aria-label={`Status: ${status}`}
         />
       )}

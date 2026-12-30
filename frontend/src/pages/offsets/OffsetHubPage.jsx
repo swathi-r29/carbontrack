@@ -493,16 +493,16 @@ export default function OffsetHubPage() {
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
+                <table className="w-full text-start text-xs">
                   <thead className="bg-slate-50 dark:bg-slate-800 text-slate-500 font-bold uppercase tracking-wider">
                     <tr>
-                      <th className="py-3 px-4 rounded-l-lg">Date</th>
+                      <th className="py-3 px-4 rounded-s-lg">Date</th>
                       <th className="py-3 px-4">Project Model</th>
                       <th className="py-3 px-4">Units / Cost</th>
                       <th className="py-3 px-4">Est. Offset</th>
                       <th className="py-3 px-4">Status</th>
                       <th className="py-3 px-4">Reference ID</th>
-                      <th className="py-3 px-4 rounded-r-lg text-right">Actions</th>
+                      <th className="py-3 px-4 rounded-e-lg text-end">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800 font-medium">
@@ -520,7 +520,7 @@ export default function OffsetHubPage() {
                           <Badge variant="warning" size="xs">Simulated Pledge</Badge>
                         </td>
                         <td className="py-3 px-4 font-mono text-slate-500">{off.referenceId}</td>
-                        <td className="py-3 px-4 text-right whitespace-nowrap space-x-1.5">
+                        <td className="py-3 px-4 text-end whitespace-nowrap space-x-1.5">
                           <Button
                             size="xs"
                             variant="outline"

@@ -360,7 +360,7 @@ function ReceiptScanModal({ isOpen, onClose, onScanComplete }) {
               <button
                 type="button"
                 onClick={handleReset}
-                className="absolute top-2 right-2 rounded-full p-1 bg-slate-900/70 text-white hover:bg-slate-900 cursor-pointer"
+                className="absolute top-2 end-2 rounded-full p-1 bg-slate-900/70 text-white hover:bg-slate-900 cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -446,7 +446,7 @@ function ReceiptScanModal({ isOpen, onClose, onScanComplete }) {
                             </div>
                           </div>
                           <div className="flex items-center gap-3">
-                            <div className="text-right">
+                            <div className="text-end">
                               <span className="font-bold text-slate-700 dark:text-slate-200 block">{item.amount} {item.unit}</span>
                               <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-extrabold">
                                 ~{est.toFixed(2)} kg CO₂e
@@ -782,7 +782,7 @@ function LogActivityForm({ onSaved, onCancel, defaultCategory, streak = 0, scann
               <label className="form-label flex items-center gap-1.5">
                 <FileText className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
                 {t('activitiesPage.notesLabel', { defaultValue: 'Notes' })}
-                <span className="ml-auto text-xs font-normal text-slate-400">
+                <span className="ms-auto text-xs font-normal text-slate-400">
                   {t('activitiesPage.optionalLabel', { defaultValue: 'optional' })}
                 </span>
               </label>
@@ -1430,11 +1430,11 @@ export default function ActivitiesPage() {
         <div className="flex flex-col sm:flex-row gap-3">
           {/* Search */}
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" aria-hidden="true" />
+            <Search className="pointer-events-none absolute start-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" aria-hidden="true" />
             <input
               type="search"
               placeholder={t('activitiesPage.searchPlaceholder')}
-              className="form-input pl-10"
+              className="form-input ps-10"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               aria-label="Search activities"

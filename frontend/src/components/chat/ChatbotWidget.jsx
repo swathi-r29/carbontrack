@@ -158,7 +158,7 @@ export default function ChatbotWidget() {
             <div className="chatbot-header-left">
               <div className="chatbot-avatar-container">
                 <Leaf className="w-5 h-5 text-white" />
-                <Sparkles className="w-2.5 h-2.5 text-yellow-300 absolute -top-0.5 -right-0.5 animate-pulse" />
+                <Sparkles className="w-2.5 h-2.5 text-yellow-300 absolute -top-0.5 -end-0.5 animate-pulse" />
               </div>
               <div className="chatbot-header-info">
                 <h3>CarbonBot</h3>

@@ -111,7 +111,7 @@ export default function CelebrationModal({ isOpen, celebrationData, onClose }) {
         <button
           onClick={onClose}
           aria-label="Close celebration modal"
-          className="absolute top-4 right-4 p-2 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+          className="absolute top-4 end-4 p-2 rounded-full text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
         >
           <X className="w-5 h-5" />
         </button>
@@ -159,7 +159,7 @@ export default function CelebrationModal({ isOpen, celebrationData, onClose }) {
 
         {/* Subtitle / Tip callout box */}
         {subtitle && (
-          <div className="bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-900/50 rounded-xl p-3.5 mb-6 text-left flex items-start gap-2.5">
+          <div className="bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-900/50 rounded-xl p-3.5 mb-6 text-start flex items-start gap-2.5">
             <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
             <span className="text-xs text-emerald-900 dark:text-emerald-200 font-medium">
               {subtitle}

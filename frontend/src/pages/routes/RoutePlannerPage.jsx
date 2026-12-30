@@ -535,7 +535,7 @@ export default function RoutePlannerPage() {
                 />
 
                 <div className="flex flex-wrap gap-1.5 mt-2">
-                  <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 mr-1 self-center">Presets:</span>
+                  <span className="text-[11px] font-semibold text-slate-600 dark:text-slate-400 me-1 self-center">Presets:</span>
                   {DISTANCE_PRESETS.map((preset) => (
                     <button
                       key={preset}
@@ -637,7 +637,7 @@ export default function RoutePlannerPage() {
             <div className="relative w-full h-[270px] rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 z-0 mb-3">
               <div ref={mapContainerRef} className="w-full h-full" />
 
-              <div className="absolute top-2 left-2 z-[1000] bg-white/90 dark:bg-slate-900/90 backdrop-blur-md px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-[10px] font-bold text-slate-700 dark:text-slate-300">
+              <div className="absolute top-2 start-2 z-[1000] bg-white/90 dark:bg-slate-900/90 backdrop-blur-md px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 text-[10px] font-bold text-slate-700 dark:text-slate-300">
                 {clickStep === 0
                   ? t('routePlanner.setOriginPin', { defaultValue: '🟢 Set Origin A' })
                   : t('routePlanner.setDestPin', { defaultValue: '🔴 Set Destination B' })}

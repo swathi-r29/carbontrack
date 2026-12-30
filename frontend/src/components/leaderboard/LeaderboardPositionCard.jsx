@@ -50,7 +50,7 @@ export default function LeaderboardPositionCard({ user, allUsers = [], onLogActi
             <div className="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/60 border border-emerald-300 dark:border-emerald-700 flex items-center justify-center font-extrabold text-lg text-emerald-800 dark:text-emerald-200 shadow-inner">
               {user.username ? user.username.charAt(0).toUpperCase() : 'Y'}
             </div>
-            <span className="absolute -bottom-1 -right-1 px-1.5 py-0.2 rounded-full text-[10px] font-black bg-emerald-600 text-white shadow-md">
+            <span className="absolute -bottom-1 -end-1 px-1.5 py-0.2 rounded-full text-[10px] font-black bg-emerald-600 text-white shadow-md">
               #{userRank}
             </span>
           </div>

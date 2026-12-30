@@ -177,7 +177,7 @@ function ProfileTab({ user }) {
             >
               <span
                 className={`inline-block h-4 w-4 rounded-full bg-white shadow transition-transform duration-200 ${
-                  isAnonymous ? 'translate-x-6' : 'translate-x-1'
+                  isAnonymous ? 'translate-x-6 rtl:-translate-x-6' : 'translate-x-1 rtl:-translate-x-1'
                 }`}
               />
             </button>
@@ -247,7 +247,7 @@ function AppearanceTab() {
             >
               <Icon className="h-5 w-5" />
               {label}
-              {theme === id && <Badge variant="green" size="xs" className="ml-auto">{t('settingsPage.active', { defaultValue: 'Active' })}</Badge>}
+              {theme === id && <Badge variant="green" size="xs" className="ms-auto">{t('settingsPage.active', { defaultValue: 'Active' })}</Badge>}
             </button>
           ))}
         </div>
@@ -316,7 +316,7 @@ function NotificationsTab() {
             onClick={() => setPrefs((p) => ({ ...p, [key]: !p[key] }))}
             className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 ${prefs[key] ? 'bg-green-600' : 'bg-slate-300 dark:bg-slate-700'}`}
           >
-            <span className={`inline-block h-4 w-4 rounded-full bg-white shadow transition-transform duration-200 ${prefs[key] ? 'translate-x-6' : 'translate-x-1'}`} />
+            <span className={`inline-block h-4 w-4 rounded-full bg-white shadow transition-transform duration-200 ${prefs[key] ? 'translate-x-6 rtl:-translate-x-6' : 'translate-x-1 rtl:-translate-x-1'}`} />
           </button>
         </div>
       ))}

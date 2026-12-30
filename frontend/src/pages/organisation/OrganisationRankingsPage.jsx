@@ -64,8 +64,8 @@ function Filters({ query, setQuery, department, setDepartment, departments }) {
       <div className="grid gap-2.5 sm:grid-cols-2">
         <label className="relative">
           <span className="sr-only">{t('orgPortal.searchRankedEmployees', { defaultValue: 'Search ranked employees' })}</span>
-          <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
-          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('orgPortal.searchEmployeeDept', { defaultValue: 'Search employee or department' })} className={`${control} pl-8`} />
+          <Search className="pointer-events-none absolute start-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('orgPortal.searchEmployeeDept', { defaultValue: 'Search employee or department' })} className={`${control} ps-8`} />
         </label>
         <select aria-label="Filter rankings by department" value={department} onChange={(event) => setDepartment(event.target.value)} className={control}>
           <option value="">{t('orgPortal.allDepartments', { defaultValue: 'All departments' })}</option>
@@ -226,7 +226,7 @@ export default function OrganisationRankingsPage({ data, loading, error, onRetry
           {ranked.length ? (
             <>
               <div className="hidden overflow-x-auto md:block">
-                <table className="w-full min-w-[700px] text-left text-xs">
+                <table className="w-full min-w-[700px] text-start text-xs">
                   <thead className="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500 dark:bg-slate-800">
                     <tr>
                       {[t('orgNav.rank', { defaultValue: 'Rank' }), t('orgNav.colEmployee', { defaultValue: 'Employee' }), t('orgNav.colDepartment', { defaultValue: 'Department' }), t('orgNav.currentFootprint', { defaultValue: 'Current Footprint' }), t('orgNav.previousMonth', { defaultValue: 'Previous Month' }), t('orgNav.monthlyTrend', { defaultValue: 'Monthly Trend' }), t('orgNav.activitiesLogged', { defaultValue: 'Activities Logged' }), t('orgNav.consistency', { defaultValue: 'Consistency' })].map((label) => (
@@ -260,7 +260,7 @@ export default function OrganisationRankingsPage({ data, loading, error, onRetry
                           <td className="px-3 py-2 font-semibold">{row.activitiesLogged}</td>
                           <td className="px-3 py-2">
                             <span className="font-bold">{row.consistency}%</span>
-                            <span className="ml-1 text-[10px] text-slate-400">{t('orgNav.last3Mos', { defaultValue: 'last 3 mos' })}</span>
+                            <span className="ms-1 text-[10px] text-slate-400">{t('orgNav.last3Mos', { defaultValue: 'last 3 mos' })}</span>
                           </td>
                         </tr>
                       );
@@ -319,7 +319,7 @@ export default function OrganisationRankingsPage({ data, loading, error, onRetry
             {remaining.length ? (
               <>
                 <div className="hidden overflow-x-auto md:block">
-                  <table className="w-full min-w-[700px] text-left text-xs">
+                  <table className="w-full min-w-[700px] text-start text-xs">
                     <thead className="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500 dark:bg-slate-800">
                       <tr>
                         {[t('orgNav.rank', { defaultValue: 'Rank' }), t('orgNav.colEmployee', { defaultValue: 'Employee' }), t('orgNav.colDepartment', { defaultValue: 'Department' }), t('orgNav.carbonSaved', { defaultValue: 'Carbon Saved' }), t('orgNav.sustainabilityScore', { defaultValue: 'Sustainability Score' }), t('orgNav.participationLevel', { defaultValue: 'Participation Level' })].map((label) => (

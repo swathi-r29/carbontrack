@@ -24,7 +24,7 @@ const initials = (name) =>
 function Success({ label }) {
   const reduce = useReducedMotion();
   return (
-    <motion.div initial={reduce ? false : { opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="fixed bottom-6 right-6 z-50 rounded-xl border border-emerald-100 bg-white p-3.5 text-center shadow-2xl dark:border-emerald-900 dark:bg-slate-900" role="status">
+    <motion.div initial={reduce ? false : { opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="fixed bottom-6 end-6 z-50 rounded-xl border border-emerald-100 bg-white p-3.5 text-center shadow-2xl dark:border-emerald-900 dark:bg-slate-900" role="status">
       <EcoLottie animationData={successAnimation} loop={false} className="mx-auto h-14 w-14" fallback={<ShieldCheck className="h-14 w-14 p-2 text-emerald-600" />} reducedMotionFallback={<ShieldCheck className="h-14 w-14 p-2 text-emerald-600" />} />
       <p className="text-xs font-bold text-emerald-700 dark:text-emerald-300">{label}</p>
     </motion.div>
@@ -134,7 +134,7 @@ function ProfileForm({ value, onReload }) {
             <div className="grid h-20 w-20 place-items-center rounded-xl bg-emerald-100 text-xl font-bold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">{initials(form.name)}</div>
           )}
           {editing && (
-            <label className="absolute -bottom-1.5 -right-1.5 grid h-8 w-8 cursor-pointer place-items-center rounded-lg bg-emerald-700 text-white shadow-md" title="Choose profile photo">
+            <label className="absolute -bottom-1.5 -end-1.5 grid h-8 w-8 cursor-pointer place-items-center rounded-lg bg-emerald-700 text-white shadow-md" title="Choose profile photo">
               <ImagePlus className="h-4 w-4" />
               <input ref={fileRef} type="file" className="sr-only" accept="image/png,image/jpeg,image/webp" onChange={photo} />
             </label>
@@ -250,11 +250,11 @@ function PasswordForm() {
                   setErrors((current) => ({ ...current, [name]: '' }));
                 }}
                 autoComplete={name === 'currentPassword' ? 'current-password' : 'new-password'}
-                className={`${control} pr-9 ${errors[name] ? 'border-rose-500' : ''}`}
+                className={`${control} pe-9 ${errors[name] ? 'border-rose-500' : ''}`}
                 aria-invalid={Boolean(errors[name])}
                 required
               />
-              <button type="button" onClick={() => setVisible((current) => ({ ...current, [name]: !current[name] }))} className="absolute inset-y-0 right-0 grid w-9 place-items-center text-slate-500" aria-label={`${visible[name] ? 'Hide' : 'Show'} ${label.toLowerCase()}`}>
+              <button type="button" onClick={() => setVisible((current) => ({ ...current, [name]: !current[name] }))} className="absolute inset-y-0 end-0 grid w-9 place-items-center text-slate-500" aria-label={`${visible[name] ? 'Hide' : 'Show'} ${label.toLowerCase()}`}>
                 {visible[name] ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
               </button>
             </div>
@@ -302,7 +302,7 @@ export default function OrganisationAdminProfilePage({ data, loading, error, onR
     return (
       <div className={`${card} text-rose-700`}>
         {t('orgPortal.profileLoadError', { defaultValue: 'Unable to load your profile.' })}{' '}
-        <button onClick={onRetry} className="ml-2 underline font-bold">
+        <button onClick={onRetry} className="ms-2 underline font-bold">
           {t('common.retry', { defaultValue: 'Retry' })}
         </button>
       </div>

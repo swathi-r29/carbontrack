@@ -77,7 +77,7 @@ export default function LeaderboardRow({
       <td className="px-3 py-2 text-center hidden md:table-cell">
         <div className="flex items-center justify-center gap-1.5">
           <Leaf className="w-3.5 h-3.5 text-green-600 flex-shrink-0" />
-          <div className="text-right">
+          <div className="text-end">
             <p className="font-bold text-xs lg:text-sm text-slate-900 dark:text-slate-50">
               {user.totalCO2Saved.toLocaleString('en-US', {
                 maximumFractionDigits: 1
@@ -99,7 +99,7 @@ export default function LeaderboardRow({
       </td>
 
       {/* Badges (hidden on mobile) */}
-      <td className="px-3 py-2 text-right hidden lg:table-cell">
+      <td className="px-3 py-2 text-end hidden lg:table-cell">
         {user.badges && user.badges.length > 0 ? (
           <div className="flex items-center justify-end gap-1 flex-wrap">
             {user.badges.slice(0, 2).map((badge, idx) => (

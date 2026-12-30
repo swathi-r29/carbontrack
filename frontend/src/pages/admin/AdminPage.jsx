@@ -541,7 +541,7 @@ export default function AdminPage() {
                 No activity logs found for this user.
               </div>
             ) : (
-              <div className="max-h-72 overflow-y-auto space-y-2 pr-1">
+              <div className="max-h-72 overflow-y-auto space-y-2 pe-1">
                 {inspectLogs.map((log) => (
                   <div key={log.id} className="p-3.5 border-2 border-slate-200 dark:border-slate-800 rounded-xl flex items-center justify-between bg-slate-50 dark:bg-slate-900 hover:bg-emerald-50/50 transition-colors">
                     <div>

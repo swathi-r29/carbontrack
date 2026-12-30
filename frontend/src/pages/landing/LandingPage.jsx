@@ -302,7 +302,7 @@ export default function LandingPage() {
       {/* ── SECTION 1: HERO SECTION ── */}
       <section id="hero" className="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 lg:py-12 flex flex-col lg:flex-row items-center justify-between gap-12 min-h-[calc(100vh-80px)]">
         {/* Left Column: Hero Copy & Feature Cards */}
-        <div className="w-full lg:w-[56%] flex flex-col items-center lg:items-start text-center lg:text-left gap-8">
+        <div className="w-full lg:w-[56%] flex flex-col items-center lg:items-start text-center lg:text-start gap-8">
           <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-mono font-medium bg-[#0F2E22]/80 text-[#9CC9AC] border border-[#1E4432]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#E8C468]" />
@@ -325,7 +325,7 @@ export default function LandingPage() {
           {/* 3 Value Cards */}
           <div className="w-full grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
             {READINGS.map((reading) => (
-              <div key={reading.id} className="bg-[#081A13]/90 backdrop-blur p-5 flex flex-col gap-2.5 rounded-2xl border border-white/10 shadow-lg shadow-black/20 text-left">
+              <div key={reading.id} className="bg-[#081A13]/90 backdrop-blur p-5 flex flex-col gap-2.5 rounded-2xl border border-white/10 shadow-lg shadow-black/20 text-start">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <div className="p-2 bg-[#0F2E22] rounded-lg border border-[#1E4432]">
@@ -467,7 +467,7 @@ export default function LandingPage() {
                       key={opt.id}
                       type="button"
                       onClick={() => setCalcSubtype(opt.id)}
-                      className={`p-3 rounded-xl text-left text-xs font-semibold transition border ${
+                      className={`p-3 rounded-xl text-start text-xs font-semibold transition border ${
                         calcSubtype === opt.id
                           ? 'bg-[#0F2E22] border-emerald-500 text-emerald-300 shadow-sm'
                           : 'bg-white/[0.03] border-white/10 text-slate-400 hover:border-white/20'
@@ -517,7 +517,7 @@ export default function LandingPage() {
                 <span className="text-5xl sm:text-6xl font-black text-white font-mono tracking-tight">
                   {liveCo2}
                 </span>
-                <span className="text-sm font-bold text-emerald-400 ml-2">kg CO₂e</span>
+                <span className="text-sm font-bold text-emerald-400 ms-2">kg CO₂e</span>
               </div>
 
               <p className="text-xs text-slate-300 font-medium mb-6">
@@ -525,7 +525,7 @@ export default function LandingPage() {
               </p>
 
               {/* Equivalence Cards */}
-              <div className="grid grid-cols-2 gap-3 w-full pt-4 border-t border-white/10 text-left">
+              <div className="grid grid-cols-2 gap-3 w-full pt-4 border-t border-white/10 text-start">
                 <div className="p-2.5 rounded-xl bg-black/30 border border-white/5 flex items-center gap-2.5">
                   <TreeDeciduous className="h-5 w-5 text-emerald-400 shrink-0" />
                   <div>
@@ -622,7 +622,7 @@ export default function LandingPage() {
                 <button
                   type="button"
                   onClick={() => setOpenFaq(isOpen ? -1 : idx)}
-                  className="w-full p-5 text-left flex items-center justify-between gap-4 font-bold text-sm sm:text-base text-slate-100 hover:text-emerald-300 transition-colors"
+                  className="w-full p-5 text-start flex items-center justify-between gap-4 font-bold text-sm sm:text-base text-slate-100 hover:text-emerald-300 transition-colors"
                 >
                   <span>{faq.q}</span>
                   {isOpen ? (

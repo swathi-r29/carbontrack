@@ -75,13 +75,13 @@ export default function LeaderboardTopThree({ users = [] }) {
             <div className={`absolute top-0 left-0 right-0 h-0.5 ${cfg.accentBar} rounded-t-xl`} />
 
             {/* Rank medal — top right */}
-            <div className="absolute top-3 right-3 text-xl leading-none">{cfg.medal}</div>
+            <div className="absolute top-3 end-3 text-xl leading-none">{cfg.medal}</div>
 
             {/* Content */}
             <div className="relative z-10 pt-0.5">
               {/* Username & Rank */}
               <div className="mb-1.5">
-                <div className="flex items-center gap-1.5 pr-8">
+                <div className="flex items-center gap-1.5 pe-8">
                   <h3 className="text-base lg:text-lg font-bold text-slate-900 dark:text-slate-50 truncate">
                     {user.username}
                   </h3>

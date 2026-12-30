@@ -108,7 +108,7 @@ export default function ForgotPasswordPage() {
           </p>
 
           {/* Tips */}
-          <div className="mt-6 rounded-xl bg-black/20 border border-white/10 p-5 text-left space-y-3">
+          <div className="mt-6 rounded-xl bg-black/20 border border-white/10 p-5 text-start space-y-3">
             <p className="text-xs font-bold text-slate-500 uppercase tracking-wide">
               {t('authPage.tips', { defaultValue: 'Tips' })}
             </p>

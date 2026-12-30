@@ -174,7 +174,7 @@ export default function BadgeSidebar({ isOpen, onClose, user }) {
                   Complete eco-friendly actions and climb the leaderboard to unlock these achievements.
                 </p>
               </div>
-              <div className="flex-shrink-0 bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-2xl px-6 py-3.5 text-right shadow-sm">
+              <div className="flex-shrink-0 bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-2xl px-6 py-3.5 text-end shadow-sm">
                 <div className="text-3xl font-black text-emerald-600 dark:text-emerald-400">
                   {unlockedBadges.length}
                   <span className="text-slate-400 dark:text-slate-600 font-medium text-xl"> / {BADGES.length}</span>
@@ -191,7 +191,7 @@ export default function BadgeSidebar({ isOpen, onClose, user }) {
                   <button
                     key={badge.name}
                     onClick={() => setSelected(badge.name)}
-                    className={`group relative flex flex-col items-center pt-7 pb-6 px-4 rounded-3xl border transition-all duration-300 text-left overflow-hidden cursor-pointer w-full max-w-[240px]
+                    className={`group relative flex flex-col items-center pt-7 pb-6 px-4 rounded-3xl border transition-all duration-300 text-start overflow-hidden cursor-pointer w-full max-w-[240px]
                       ${unlocked
                         ? 'bg-white dark:bg-slate-900/70 border-slate-200 dark:border-white/8 hover:border-slate-300 dark:hover:border-white/18 hover:-translate-y-1.5 hover:shadow-xl dark:hover:shadow-2xl shadow-sm'
                         : 'bg-slate-50/80 dark:bg-slate-950/50 border-slate-200/70 dark:border-white/4 hover:bg-slate-50 dark:hover:bg-slate-900/50'

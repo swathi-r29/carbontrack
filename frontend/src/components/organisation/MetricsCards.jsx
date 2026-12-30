@@ -20,7 +20,7 @@ export default function MetricsCards({ data }) {
           <Icon className={`w-6 h-6 text-${color}-600 mb-4`} />
           <p className="text-xs font-semibold text-slate-600 dark:text-slate-400 uppercase tracking-wide">{title}</p>
           <p className="text-3xl font-bold text-slate-900 dark:text-slate-50">
-            {value}<span className="text-lg ml-1 text-slate-500">{unit}</span>
+            {value}<span className="text-lg ms-1 text-slate-500">{unit}</span>
           </p>
         </div>
       ))}

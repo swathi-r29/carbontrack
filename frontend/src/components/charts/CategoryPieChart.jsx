@@ -17,7 +17,7 @@ function CustomTooltip({ active, payload }) {
       </div>
       <p className="mt-1 text-slate-500 dark:text-slate-400">
         {d.value.toFixed(2)} {t('activitiesPage.units.kg', { defaultValue: 'kg' })} CO₂e
-        <span className="ml-2 font-semibold text-slate-700 dark:text-slate-200">
+        <span className="ms-2 font-semibold text-slate-700 dark:text-slate-200">
           ({d.payload.percent?.toFixed(1)}%)
         </span>
       </p>

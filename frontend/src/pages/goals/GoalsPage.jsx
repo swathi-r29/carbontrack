@@ -218,13 +218,13 @@ function GoalCard({ goal, onEdit, onDelete, history }) {
               {formatEmission(remaining)}
             </p>
           </div>
-          <div className="text-right">
+          <div className="text-end">
             <p className="text-slate-400">{t('goals.daysLeft')}</p>
             <p className="font-bold text-slate-800 dark:text-slate-200">
               {daysLeftVal != null ? (daysLeftVal < 0 ? t('dashboard.ended') : `${daysLeftVal}d`) : '—'}
             </p>
           </div>
-          <div className="text-right">
+          <div className="text-end">
             <p className="text-slate-400">{t('goals.period')}</p>
             <p className="font-bold text-slate-800 dark:text-slate-200">
               {formatDate(goal.startDate)} – {formatDate(goal.endDate)}

@@ -424,9 +424,9 @@ function CategoryBreakdown({ catData }) {
           <tr>
             <th className="table-th w-8">#</th>
             <th className="table-th">{t('reportsPage.colCategory')}</th>
-            <th className="table-th text-right">{t('reportsPage.colCo2e')}</th>
-            <th className="table-th text-right">{t('reportsPage.colShare')}</th>
-            <th className="table-th text-right">{t('reportsPage.colVsPrior')}</th>
+            <th className="table-th text-end">{t('reportsPage.colCo2e')}</th>
+            <th className="table-th text-end">{t('reportsPage.colShare')}</th>
+            <th className="table-th text-end">{t('reportsPage.colVsPrior')}</th>
             <th className="table-th min-w-[120px]">{t('reportsPage.colDistribution')}</th>
           </tr>
         </thead>
@@ -443,13 +443,13 @@ function CategoryBreakdown({ catData }) {
                     <Badge variant={CAT_BADGE[row.category] ?? 'slate'} size="sm">{row.name}</Badge>
                   </div>
                 </td>
-                <td className="table-td text-right font-semibold tabular-nums">
+                <td className="table-td text-end font-semibold tabular-nums">
                   {formatEmission(row.value)}
                 </td>
-                <td className="table-td text-right text-slate-500 tabular-nums">
+                <td className="table-td text-end text-slate-500 tabular-nums">
                   {sharePct.toFixed(1)}%
                 </td>
-                <td className="table-td text-right">
+                <td className="table-td text-end">
                   <DeltaBadge current={row.value} prev={row.prev} />
                 </td>
                 <td className="table-td">
@@ -473,10 +473,10 @@ function CategoryBreakdown({ catData }) {
           <tr className="border-t-2 border-slate-200 dark:border-slate-700">
             <td className="table-td" />
             <td className="table-td font-semibold text-slate-800 dark:text-slate-200">{t('reportsPage.colTotal')}</td>
-            <td className="table-td text-right font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+            <td className="table-td text-end font-bold text-slate-900 dark:text-slate-100 tabular-nums">
               {formatEmission(total)}
             </td>
-            <td className="table-td text-right font-semibold text-slate-500">100%</td>
+            <td className="table-td text-end font-semibold text-slate-500">100%</td>
             <td colSpan={2} />
           </tr>
         </tfoot>

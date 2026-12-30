@@ -89,7 +89,7 @@ export default function AuthPage({ onAuthSuccess }) {
             <div>
               <label className="block text-xs font-semibold text-gray-400 mb-2 uppercase tracking-wider">Username</label>
               <div className="relative">
-                <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                <span className="absolute inset-y-0 start-0 ps-3.5 flex items-center pointer-events-none">
                   <User className="h-5 w-5 text-gray-500" />
                 </span>
                 <input
@@ -98,7 +98,7 @@ export default function AuthPage({ onAuthSuccess }) {
                   minLength={3}
                   maxLength={50}
                   placeholder="sustain_champion"
-                  className="w-full pl-11 pr-4 py-3 bg-slate-950/40 border border-white/5 rounded-xl text-gray-200 placeholder-gray-500 focus:outline-none focus:border-blue-500 transition-colors"
+                  className="w-full ps-11 pe-4 py-3 bg-slate-950/40 border border-white/5 rounded-xl text-gray-200 placeholder-gray-500 focus:outline-none focus:border-blue-500 transition-colors"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                 />
@@ -109,14 +109,14 @@ export default function AuthPage({ onAuthSuccess }) {
           <div>
             <label className="block text-xs font-semibold text-gray-400 mb-2 uppercase tracking-wider">Email Address</label>
             <div className="relative">
-              <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+              <span className="absolute inset-y-0 start-0 ps-3.5 flex items-center pointer-events-none">
                 <Mail className="h-5 w-5 text-gray-500" />
               </span>
               <input
                 type="email"
                 required
                 placeholder="you@example.com"
-                className="w-full pl-11 pr-4 py-3 bg-slate-950/40 border border-white/5 rounded-xl text-gray-200 placeholder-gray-500 focus:outline-none focus:border-blue-500 transition-colors"
+                className="w-full ps-11 pe-4 py-3 bg-slate-950/40 border border-white/5 rounded-xl text-gray-200 placeholder-gray-500 focus:outline-none focus:border-blue-500 transition-colors"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
@@ -126,7 +126,7 @@ export default function AuthPage({ onAuthSuccess }) {
           <div>
             <label className="block text-xs font-semibold text-gray-400 mb-2 uppercase tracking-wider">Password</label>
             <div className="relative">
-              <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+              <span className="absolute inset-y-0 start-0 ps-3.5 flex items-center pointer-events-none">
                 <Lock className="h-5 w-5 text-gray-500" />
               </span>
               <input
@@ -134,7 +134,7 @@ export default function AuthPage({ onAuthSuccess }) {
                 required
                 minLength={8}
                 placeholder="••••••••"
-                className="w-full pl-11 pr-4 py-3 bg-slate-950/40 border border-white/5 rounded-xl text-gray-200 placeholder-gray-500 focus:outline-none focus:border-blue-500 transition-colors"
+                className="w-full ps-11 pe-4 py-3 bg-slate-950/40 border border-white/5 rounded-xl text-gray-200 placeholder-gray-500 focus:outline-none focus:border-blue-500 transition-colors"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />

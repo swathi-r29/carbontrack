@@ -18,7 +18,7 @@ function RecommendationCard({ rec, isExpanded, onToggle }) {
       <button
         type="button"
         onClick={onToggle}
-        className="w-full flex items-start gap-3 p-3.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer"
+        className="w-full flex items-start gap-3 p-3.5 text-start hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors cursor-pointer"
         aria-expanded={isExpanded}
       >
         <span className="shrink-0 text-xl mt-0.5" aria-hidden="true">{rec.icon}</span>

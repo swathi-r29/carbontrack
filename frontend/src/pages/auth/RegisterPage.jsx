@@ -184,7 +184,7 @@ export default function RegisterPage() {
     <header className="text-center mb-7"><h1 className="text-3xl font-black">{t('auth.register')}</h1><p className="mt-2 text-[#9FAFA5]">Choose how you want to use CarbonTrack.</p></header>
     <div className="grid md:grid-cols-2 gap-4 mb-8" role="radiogroup" aria-label="Account type">
       {options.map(({id,title,icon:Icon,text,action}) => <button key={id} type="button" role="radio" aria-checked={accountType===id} onClick={()=>setAccountType(id)}
-        className={`text-left rounded-2xl border p-5 transition ${accountType===id ? 'border-[#7FBF8C] bg-[#7FBF8C]/10 ring-2 ring-[#7FBF8C]/20' : 'border-[#315744] bg-[#06140F]/35 hover:border-[#7FBF8C]/60'}`}>
+        className={`text-start rounded-2xl border p-5 transition ${accountType===id ? 'border-[#7FBF8C] bg-[#7FBF8C]/10 ring-2 ring-[#7FBF8C]/20' : 'border-[#315744] bg-[#06140F]/35 hover:border-[#7FBF8C]/60'}`}>
         <span className="flex justify-between"><Icon className="h-7 w-7 text-[#7FBF8C]" />{accountType===id && <BadgeCheck className="text-[#7FBF8C]" />}</span>
         <strong className="block text-lg mt-3">{title}</strong><span className="block text-sm text-[#9FAFA5] mt-2">{text}</span><span className="block text-sm font-bold text-[#7FBF8C] mt-4">{action}</span>
       </button>)}

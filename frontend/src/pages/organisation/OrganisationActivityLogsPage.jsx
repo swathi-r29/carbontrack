@@ -386,7 +386,7 @@ export default function OrganisationActivityLogsPage({
       <section className={card} aria-label="Activity log filters">
         <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-6">
           <div className="relative xl:col-span-2">
-            <Search className="absolute top-2.5 left-2.5 h-4 w-4 text-slate-400" />
+            <Search className="absolute top-2.5 start-2.5 h-4 w-4 text-slate-400" />
             <input
               type="search"
               aria-label="Search activity logs"
@@ -396,7 +396,7 @@ export default function OrganisationActivityLogsPage({
                 setPage(1);
               }}
               placeholder={t("orgPortal.searchActivities", { defaultValue: "Search employee, activity, notes…" })}
-              className={`${control} pl-8`}
+              className={`${control} ps-8`}
             />
           </div>
           <select
@@ -482,7 +482,7 @@ export default function OrganisationActivityLogsPage({
       </section>
       <section className={`${card} overflow-hidden`}>
         <div className="hidden overflow-x-auto lg:block">
-          <table className="w-full min-w-[1050px] text-left text-sm">
+          <table className="w-full min-w-[1050px] text-start text-sm">
             <thead className="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-800">
               <tr>
                 {[

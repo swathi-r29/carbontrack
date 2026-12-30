@@ -137,7 +137,7 @@ export default function LoginPage() {
                 className="form-label !mb-0 text-[#F3EFE4] font-medium"
               >
                 {t('auth.password')}
-                <span className="ml-0.5 text-[#7FBF8C]" aria-hidden="true">*</span>
+                <span className="ms-0.5 text-[#7FBF8C]" aria-hidden="true">*</span>
               </label>
               <Link
                 to="/forgot-password"

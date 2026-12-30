@@ -657,9 +657,9 @@ export default function OrganisationEmployeesPage({ data, loading, error, onRetr
             <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-4">
               <label className="relative">
                 <span className="sr-only">{t('orgNav.searchEmployees', { defaultValue: 'Search employees' })}</span>
-                <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+                <Search className="pointer-events-none absolute start-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
                 <input
-                  className={`${control} pl-8`}
+                  className={`${control} ps-8`}
                   value={query}
                   onChange={(event) => {
                     setQuery(event.target.value);
@@ -710,7 +710,7 @@ export default function OrganisationEmployeesPage({ data, loading, error, onRetr
           </section>
           <section className={`${card} overflow-hidden p-0`}>
             <div className="hidden overflow-x-auto lg:block">
-              <table className="w-full min-w-[1000px] text-left text-xs">
+              <table className="w-full min-w-[1000px] text-start text-xs">
                 <thead className="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500 dark:bg-slate-800">
                   <tr>
                     {[t('orgPortal.colEmployee', { defaultValue: 'Employee' }), t('orgPortal.colDepartment', { defaultValue: 'Department' }), t('orgPortal.colCarbonFootprint', { defaultValue: 'Carbon Footprint' }), t('orgPortal.colMonthlyChange', { defaultValue: 'Monthly Change' }), t('orgPortal.activitiesLogged', { defaultValue: 'Activities Logged' }), t('orgPortal.colGoalProgress', { defaultValue: 'Goal Progress' }), t('orgPortal.colParticipationStatus', { defaultValue: 'Participation Status' }), t('adminPage.actions', { defaultValue: 'Action' })].map((label) => (
@@ -832,13 +832,13 @@ export default function OrganisationEmployeesPage({ data, loading, error, onRetr
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="w-full text-start text-xs">
                 <thead className="bg-slate-50 text-[10px] uppercase tracking-wider text-slate-500 dark:bg-slate-800">
                   <tr>
                     <th className="px-4 py-3">{t('orgPortal.employeeName', { defaultValue: 'Employee Name' })}</th>
                     <th className="px-4 py-3">{t('auth.email', { defaultValue: 'Email' })}</th>
                     <th className="px-4 py-3">{t('orgPortal.departmentJobTitle', { defaultValue: 'Department / Job Title' })}</th>
-                    <th className="px-4 py-3 text-right">{t('adminPage.actions', { defaultValue: 'Actions' })}</th>
+                    <th className="px-4 py-3 text-end">{t('adminPage.actions', { defaultValue: 'Actions' })}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -856,7 +856,7 @@ export default function OrganisationEmployeesPage({ data, loading, error, onRetr
                           </span>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-right space-x-2">
+                      <td className="px-4 py-3 text-end space-x-2">
                         <button
                           type="button"
                           onClick={() => handleApprove(r.id)}

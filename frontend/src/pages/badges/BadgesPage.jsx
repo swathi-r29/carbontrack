@@ -527,7 +527,7 @@ export default function BadgesPage() {
               </h1>
               <p className="text-slate-500 dark:text-slate-400 text-sm mt-1 max-w-xl">{t('badgesPage.trophySubtitle')}</p>
             </div>
-            <div className="flex-shrink-0 bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-white/6 rounded-2xl px-5 py-3 text-right shadow-sm">
+            <div className="flex-shrink-0 bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-white/6 rounded-2xl px-5 py-3 text-end shadow-sm">
               <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">
                 {unlockedBadges.length}
                 <span className="text-slate-400 dark:text-slate-600 font-medium text-lg"> / {BADGES.length}</span>
@@ -543,7 +543,7 @@ export default function BadgesPage() {
                 <button
                   key={badge.name}
                   onClick={() => setSelected(badge.name)}
-                  className={`group relative flex flex-col items-center pt-6 pb-5 px-3 rounded-2xl border transition-all duration-300 text-left overflow-hidden cursor-pointer ${unlocked ? 'bg-white dark:bg-slate-900/70 border-slate-200 dark:border-white/8 hover:border-slate-300 dark:hover:border-white/18 hover:-translate-y-1 hover:shadow-lg dark:hover:shadow-xl shadow-sm' : 'bg-slate-50/80 dark:bg-slate-950/50 border-slate-200/70 dark:border-white/4 hover:bg-slate-50 dark:hover:bg-slate-900/50'}`}
+                  className={`group relative flex flex-col items-center pt-6 pb-5 px-3 rounded-2xl border transition-all duration-300 text-start overflow-hidden cursor-pointer ${unlocked ? 'bg-white dark:bg-slate-900/70 border-slate-200 dark:border-white/8 hover:border-slate-300 dark:hover:border-white/18 hover:-translate-y-1 hover:shadow-lg dark:hover:shadow-xl shadow-sm' : 'bg-slate-50/80 dark:bg-slate-950/50 border-slate-200/70 dark:border-white/4 hover:bg-slate-50 dark:hover:bg-slate-900/50'}`}
                 >
                   {unlocked && <div className="absolute inset-0 before:absolute before:inset-0 before:bg-gradient-to-r before:from-transparent before:via-white/25 dark:before:via-white/8 before:to-transparent before:-translate-x-full group-hover:before:translate-x-full before:transition-transform before:duration-[800ms] pointer-events-none" />}
                   <div className="mb-4"><BadgeCoin badge={badge} isUnlocked={unlocked} size="md" isDark={isDark} /></div>

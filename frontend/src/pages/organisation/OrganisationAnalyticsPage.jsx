@@ -272,7 +272,7 @@ export default function OrganisationAnalyticsPage({ data = {}, loading = false, 
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span className="text-xs font-semibold">{error}</span>
           {onRetry && (
-            <button type="button" onClick={onRetry} className="ml-auto rounded border border-rose-200 px-2 py-1 text-xs font-semibold dark:border-rose-800">
+            <button type="button" onClick={onRetry} className="ms-auto rounded border border-rose-200 px-2 py-1 text-xs font-semibold dark:border-rose-800">
               Retry
             </button>
           )}

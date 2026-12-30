@@ -587,7 +587,7 @@ export default function CommunityDetailsPage() {
                     </div>
                   </div>
 
-                  <div className="text-right shrink-0">
+                  <div className="text-end shrink-0">
                     <p className="text-xs font-black text-emerald-600 dark:text-emerald-400">
                       {Number(user.totalCO2Saved || 0).toFixed(1)} kg
                     </p>
@@ -689,7 +689,7 @@ export default function CommunityDetailsPage() {
                     </span>
                   </div>
 
-                  <div className="pl-0.5">
+                  <div className="ps-0.5">
                     <p className="text-xs text-slate-500 dark:text-slate-400">
                       {item.action}: <span className="font-bold text-slate-800 dark:text-slate-200">{item.detail}</span>
                     </p>

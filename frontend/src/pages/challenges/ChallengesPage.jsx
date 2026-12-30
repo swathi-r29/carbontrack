@@ -138,7 +138,7 @@ function ChallengeCard({ challenge, onJoin, previousStatus }) {
     }`}>
       {/* Completion ribbon */}
       {isDone && (
-        <div className="absolute top-3 right-3 z-10">
+        <div className="absolute top-3 end-3 z-10">
           <span className="flex items-center gap-1 rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-bold text-white shadow">
             <CheckCircle2 className="h-3 w-3" /> {t('challengesPage.done')}
           </span>
@@ -368,7 +368,7 @@ export default function ChallengesPage() {
           </div>
 
           {/* Stat pills */}
-          <div className="flex flex-wrap gap-3 sm:ml-auto">
+          <div className="flex flex-wrap gap-3 sm:ms-auto">
             {[
               { label: t('challengesPage.completed'), value: completedCount, icon: CheckCircle2 },
               { label: t('challengesPage.active'),    value: activeCount,    icon: Target       },
@@ -409,7 +409,7 @@ export default function ChallengesPage() {
           defaultTab="all"
           onChange={setFilter}
         />
-        <div className="sm:ml-auto">
+        <div className="sm:ms-auto">
           <Tabs
             tabs={catTabs}
             variant="pills"

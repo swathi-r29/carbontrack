@@ -225,7 +225,7 @@ export default function OrganisationProfilePage({ data, loading, error, onRetry,
             <span className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">
               {t('orgNav.orgLogo', { defaultValue: 'Organisation Logo' })}
             </span>
-            <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={selectLogo} className="block w-full rounded-lg border border-slate-300 p-2 text-xs file:mr-2.5 file:rounded-md file:border-0 file:bg-emerald-50 file:px-2.5 file:py-1.5 file:text-xs file:font-bold file:text-emerald-700" />
+            <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" onChange={selectLogo} className="block w-full rounded-lg border border-slate-300 p-2 text-xs file:me-2.5 file:rounded-md file:border-0 file:bg-emerald-50 file:px-2.5 file:py-1.5 file:text-xs file:font-bold file:text-emerald-700" />
             <span className="mt-1 block text-[10px] text-slate-400">{t('orgNav.logoSpecs', { defaultValue: 'PNG, JPEG, WebP or SVG · maximum 750 KB' })}</span>
           </label>
           <div className="sm:col-span-2">
@@ -259,7 +259,7 @@ export default function OrganisationProfilePage({ data, loading, error, onRetry,
         </div>
       </footer>
       {success && (
-        <motion.div initial={reduceMotion ? false : { opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} className="fixed bottom-24 right-5 z-50 rounded-xl bg-white p-3.5 text-center shadow-2xl dark:bg-slate-900" aria-live="polite">
+        <motion.div initial={reduceMotion ? false : { opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} className="fixed bottom-24 end-5 z-50 rounded-xl bg-white p-3.5 text-center shadow-2xl dark:bg-slate-900" aria-live="polite">
           <EcoLottie animationData={successAnimation} loop={false} className="mx-auto h-16 w-16" fallback={<SuccessFallback />} reducedMotionFallback={<SuccessFallback />} />
           <p className="text-xs font-bold text-emerald-700 dark:text-emerald-300">{t('orgPortal.profileSaved', { defaultValue: 'Profile saved' })}</p>
         </motion.div>

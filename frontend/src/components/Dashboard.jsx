@@ -177,7 +177,7 @@ export default function Dashboard({ logs = [] }) {
                 <div key={key} className="flex items-center gap-2">
                   <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: COLORS[key] }} />
                   <span className="text-gray-400 uppercase text-[10px] tracking-wide">{t(`categories.${key.toLowerCase()}`, { defaultValue: key.toLowerCase() })}</span>
-                  <span className="text-gray-200 ml-auto">{val.toFixed(1)} {t('activitiesPage.units.kg', { defaultValue: 'kg' })}</span>
+                  <span className="text-gray-200 ms-auto">{val.toFixed(1)} {t('activitiesPage.units.kg', { defaultValue: 'kg' })}</span>
                 </div>
               );
             })}
@@ -243,7 +243,7 @@ export default function Dashboard({ logs = [] }) {
         <h3 className="text-lg font-bold mb-1">{t('dashboardPage.activityLoggingStream', { defaultValue: 'Activity Logging Stream' })}</h3>
         <p className="text-xs text-gray-400 mb-6">{t('dashboardPage.historicalRecordOfEmissions', { defaultValue: 'Historical record of carbon-producing emissions' })}</p>
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+          <table className="w-full text-start border-collapse">
             <thead>
               <tr className="border-b border-white/5 text-[10px] font-bold text-gray-400 uppercase tracking-wider">
                 <th className="py-3 px-4">{t('activitiesPage.colCategory', { defaultValue: 'Category' })}</th>

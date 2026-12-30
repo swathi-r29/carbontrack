@@ -191,13 +191,13 @@ export default function ActivityForm({ onLogSuccess }) {
             <div>
               <label className="block text-xs font-semibold text-gray-400 mb-2 uppercase tracking-wider">Date</label>
               <div className="relative">
-                <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                <span className="absolute inset-y-0 start-0 ps-3.5 flex items-center pointer-events-none">
                   <Calendar className="h-5 w-5 text-gray-500" />
                 </span>
                 <input
                   type="date"
                   required
-                  className="w-full pl-11 pr-4 py-3 bg-slate-950/40 border border-white/5 rounded-xl text-gray-200 focus:outline-none focus:border-blue-500 transition-colors"
+                  className="w-full ps-11 pe-4 py-3 bg-slate-950/40 border border-white/5 rounded-xl text-gray-200 focus:outline-none focus:border-blue-500 transition-colors"
                   value={logDate}
                   onChange={(e) => { setLogDate(e.target.value); setSuccessResult(null); }}
                 />
@@ -212,7 +212,7 @@ export default function ActivityForm({ onLogSuccess }) {
               Quantity / Usage Amount ({currentUnit})
             </label>
             <div className="relative">
-              <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-sm font-semibold text-gray-500">
+              <span className="absolute inset-y-0 start-0 ps-3.5 flex items-center pointer-events-none text-sm font-semibold text-gray-500">
                 #
               </span>
               <input
@@ -220,11 +220,11 @@ export default function ActivityForm({ onLogSuccess }) {
                 step="any"
                 required
                 placeholder={`e.g. ${category === 'transport' ? '15.5' : category === 'electricity' ? '100' : '2'}`}
-                className="w-full pl-11 pr-20 py-3 bg-slate-950/40 border border-white/5 rounded-xl text-gray-200 focus:outline-none focus:border-blue-500 transition-colors"
+                className="w-full ps-11 pe-20 py-3 bg-slate-950/40 border border-white/5 rounded-xl text-gray-200 focus:outline-none focus:border-blue-500 transition-colors"
                 value={quantity}
                 onChange={(e) => { setQuantity(e.target.value); setSuccessResult(null); }}
               />
-              <span className="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none text-xs font-bold text-gray-400 uppercase tracking-wider">
+              <span className="absolute inset-y-0 end-0 pe-4 flex items-center pointer-events-none text-xs font-bold text-gray-400 uppercase tracking-wider">
                 {currentUnit}
               </span>
             </div>

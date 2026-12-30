@@ -38,7 +38,7 @@ function LeaderRow({ entry }) {
         <p className={`text-sm font-medium truncate ${isCurrentUser ? 'text-green-700 dark:text-green-400' : 'text-slate-800 dark:text-slate-200'}`}>
           {formatUserName(username, i18n.language)}
           {isCurrentUser && (
-            <Badge variant="green" size="xs" className="ml-2">{t('dashboard.you')}</Badge>
+            <Badge variant="green" size="xs" className="ms-2">{t('dashboard.you')}</Badge>
           )}
         </p>
         <p className="text-xs text-slate-400 dark:text-slate-500 tabular-nums">
@@ -100,7 +100,7 @@ export default function Leaderboard({ entries, isLoading }) {
         }
       />
 
-      <ul className="max-h-[36rem] space-y-1 overflow-y-auto pr-1" aria-label="Top 5 lowest-footprint users">
+      <ul className="max-h-[36rem] space-y-1 overflow-y-auto pe-1" aria-label="Top 5 lowest-footprint users">
         {visibleEntries.map((entry) => (
           <LeaderRow key={entry.rank} entry={entry} />
         ))}
