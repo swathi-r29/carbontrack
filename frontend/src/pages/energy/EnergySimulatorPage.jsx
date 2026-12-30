@@ -10,7 +10,7 @@
  *  - 1-Click direct log to CarbonTrack activity tracker
  */
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import confetti from 'canvas-confetti';
@@ -23,6 +23,13 @@ import {
 } from 'lucide-react';
 
 import activityService from '@/services/api/activityService';
+import { getEmissionFactors } from '@/api/emissionFactorApi';
+import { lookupEmissionFactor } from '@/utils/emissionFactorHelpers';
+import {
+  calculateApplianceMonthlyKwh,
+  calculateEnergySimulation,
+  buildEnergyLogPayloads,
+} from '@/utils/energyCalculations';
 import { Button, Card, Badge, StatCard } from '@/components/ui';
 
 /* ── Default Indian Household Appliances ── */
@@ -141,45 +148,48 @@ const INITIAL_APPLIANCES = [
   },
 ];
 
-/* ── Indian DISCOM Electricity Tariff Calculator (Tiered Slabs) ── */
-function calculateIndianElectricityBill(monthlyKwh) {
-  let bill = 0;
-  let remaining = monthlyKwh;
-
-  // Slab 1: 0 - 100 units @ ₹4.50
-  const slab1 = Math.min(remaining, 100);
-  bill += slab1 * 4.5;
-  remaining -= slab1;
-
-  if (remaining > 0) {
-    // Slab 2: 101 - 300 units @ ₹6.50
-    const slab2 = Math.min(remaining, 200);
-    bill += slab2 * 6.5;
-    remaining -= slab2;
-  }
-
-  if (remaining > 0) {
-    // Slab 3: 301 - 500 units @ ₹8.00
-    const slab3 = Math.min(remaining, 200);
-    bill += slab3 * 8.0;
-    remaining -= slab3;
-  }
-
-  if (remaining > 0) {
-    // Slab 4: > 500 units @ ₹9.50
-    bill += remaining * 9.5;
-  }
-
-  // Add fixed meter charges (~₹120)
-  bill += 120;
-  return Math.round(bill);
-}
-
 export default function EnergySimulatorPage() {
   const { t } = useTranslation();
   const [appliances, setAppliances] = useState(INITIAL_APPLIANCES);
   const [solarCapacityKw, setSolarCapacityKw] = useState(0); // 0, 1, 2, 3, 5 kW
   const [isLogging, setIsLogging] = useState(false);
+  const [emissionFactors, setEmissionFactors] = useState([]);
+  const [factorsLoading, setFactorsLoading] = useState(true);
+  const [factorsError, setFactorsError] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setFactorsLoading(true);
+    setFactorsError(false);
+    getEmissionFactors()
+      .then((catalog) => {
+        if (active) setEmissionFactors(catalog);
+      })
+      .catch((err) => {
+        console.error('Failed to load emission factors for Energy Simulator:', err);
+        if (active) {
+          setEmissionFactors([]);
+          setFactorsError(true);
+        }
+      })
+      .finally(() => {
+        if (active) setFactorsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const gridFactorEntry = useMemo(
+    () => lookupEmissionFactor(emissionFactors, 'electricity_grid', 'kWh'),
+    [emissionFactors]
+  );
+  const solarFactorEntry = useMemo(
+    () => lookupEmissionFactor(emissionFactors, 'electricity_solar', 'kWh'),
+    [emissionFactors]
+  );
+  const gridFactor = gridFactorEntry?.factor ?? null;
+  const solarFactor = solarFactorEntry?.factor ?? null;
 
   // Update appliance property
   const handleUpdateAppliance = (id, field, value) => {
@@ -195,73 +205,50 @@ export default function EnergySimulatorPage() {
     );
   };
 
-  // Calculations
-  const metrics = useMemo(() => {
-    let totalDailyKwh = 0;
+  // Calculations using centralised backend emission factors
+  const metrics = useMemo(
+    () =>
+      calculateEnergySimulation({
+        appliances,
+        solarCapacityKw,
+        gridFactor,
+        solarFactor,
+      }),
+    [appliances, solarCapacityKw, gridFactor, solarFactor]
+  );
 
-    appliances.forEach((app) => {
-      // For AC, slight modifier if temp is altered
-      let effectivePower = app.powerW;
-      if (app.id === 'ac' && app.acTemp) {
-        // Every 1 deg above 24 saves 6% power, below adds 6%
-        const tempDiff = 24 - app.acTemp;
-        effectivePower = app.powerW * (1 + tempDiff * 0.06);
-      }
+  const canLog =
+    !factorsLoading &&
+    metrics.monthlyGrossKwh > 0 &&
+    gridFactor != null &&
+    (metrics.solarUsedKwh === 0 || solarFactor != null);
 
-      // Refrigerator duty cycle is ~40% compressor running time
-      const dutyCycle = app.id === 'fridge' ? 0.45 : 1.0;
-      const dailyKwh = (effectivePower * app.qty * app.hoursPerDay * dutyCycle) / 1000;
-      totalDailyKwh += dailyKwh;
-    });
-
-    const monthlyGrossKwh = Math.round(totalDailyKwh * 30);
-    // Solar generation in India: ~120 kWh / month per kW installed
-    const monthlySolarGenerationKwh = Math.round(solarCapacityKw * 120);
-    const netGridKwh = Math.max(0, monthlyGrossKwh - monthlySolarGenerationKwh);
-
-    // Carbon Footprint: CEA Indian Grid Baseline = 0.72 kg CO2e / kWh
-    const grossCarbonKg = Number((monthlyGrossKwh * 0.72).toFixed(1));
-    const netCarbonKg = Number((netGridKwh * 0.72).toFixed(1));
-    const carbonAvoidedKg = Number((grossCarbonKg - netCarbonKg).toFixed(1));
-
-    // Bills
-    const grossBillInr = calculateIndianElectricityBill(monthlyGrossKwh);
-    const netBillInr = calculateIndianElectricityBill(netGridKwh);
-    const monthlySavingsInr = Math.max(0, grossBillInr - netBillInr);
-
-    // PM Surya Ghar Subsidy
-    let solarSubsidyInr = 0;
-    if (solarCapacityKw === 1) solarSubsidyInr = 30000;
-    else if (solarCapacityKw === 2) solarSubsidyInr = 60000;
-    else if (solarCapacityKw >= 3) solarSubsidyInr = 78000;
-
-    return {
-      dailyKwh: totalDailyKwh.toFixed(1),
-      monthlyGrossKwh,
-      monthlySolarGenerationKwh,
-      netGridKwh,
-      grossCarbonKg,
-      netCarbonKg,
-      carbonAvoidedKg,
-      grossBillInr,
-      netBillInr,
-      monthlySavingsInr,
-      solarSubsidyInr,
-      isNetZero: netGridKwh === 0 && monthlyGrossKwh > 0,
-    };
-  }, [appliances, solarCapacityKw]);
-
-  // Log monthly electricity consumption to tracker
+  // Log monthly electricity consumption to tracker (grid and solar tracked separately)
   const handleLogElectricity = async () => {
+    if (!canLog) {
+      toast.error('Backend emission factors are unavailable. Cannot log electricity right now.');
+      return;
+    }
     setIsLogging(true);
     try {
-      await activityService.logElectricityActivity({
-        energySource: solarCapacityKw > 0 ? 'solar' : 'grid',
-        kwhConsumed: metrics.netGridKwh > 0 ? metrics.netGridKwh : metrics.monthlyGrossKwh,
-        unit: 'kWh',
+      const payloads = buildEnergyLogPayloads({
+        netGridKwh: metrics.netGridKwh,
+        solarUsedKwh: metrics.solarUsedKwh,
+        applianceCount: appliances.length,
+        solarCapacityKw,
         logDate: new Date().toISOString().split('T')[0],
-        notes: `Smart Home Simulator (${appliances.length} appliances, ${solarCapacityKw}kW Solar)`,
       });
+
+      const savedLogs = [];
+      for (const payload of payloads) {
+        const saved = await activityService.logElectricityActivity(payload);
+        savedLogs.push(saved);
+      }
+
+      const persistedTotal = savedLogs.reduce(
+        (sum, log) => sum + (Number(log?.calculatedEmissions) || 0),
+        0
+      );
 
       window.dispatchEvent(new Event('activity-logged'));
 
@@ -271,9 +258,10 @@ export default function EnergySimulatorPage() {
         origin: { y: 0.6 },
       });
 
-      toast.success(
-        `Logged ${metrics.netGridKwh} kWh monthly household electricity to tracker!`
-      );
+      const summary = payloads
+        .map((p) => `${p.kwhConsumed} kWh ${p.energySource === 'electricity_solar' ? 'solar' : 'grid'}`)
+        .join(' + ');
+      toast.success(`Logged ${summary} (${persistedTotal.toFixed(2)} kg CO₂e) to tracker!`);
     } catch (err) {
       console.error('Failed to log electricity:', err);
       toast.error('Failed to log electricity activity. Please try again.');
@@ -281,6 +269,15 @@ export default function EnergySimulatorPage() {
       setIsLogging(false);
     }
   };
+
+  const logButtonLabel = metrics.isNetZero
+    ? `Log ${metrics.solarUsedKwh} kWh Solar to Tracker`
+    : metrics.solarUsedKwh > 0
+    ? `Log ${metrics.netGridKwh} kWh Grid + ${metrics.solarUsedKwh} kWh Solar`
+    : t('energySimulator.logKwhToTracker', {
+        kwh: metrics.netGridKwh,
+        defaultValue: `Log ${metrics.netGridKwh} kWh to Tracker`,
+      });
 
   return (
     <div className="space-y-8 max-w-7xl mx-auto pb-12">
@@ -307,12 +304,24 @@ export default function EnergySimulatorPage() {
           variant="primary"
           leftIcon={<Zap className="h-4 w-4" />}
           loading={isLogging}
+          disabled={!canLog}
           onClick={handleLogElectricity}
           className="bg-emerald-600 hover:bg-emerald-700 shadow-md shadow-emerald-600/20 font-bold"
         >
-          {t('energySimulator.logKwhToTracker', { kwh: metrics.netGridKwh, defaultValue: `Log ${metrics.netGridKwh} kWh to Tracker` })}
+          {logButtonLabel}
         </Button>
       </div>
+
+      {!factorsLoading && (factorsError || gridFactor == null || (metrics.solarUsedKwh > 0 && solarFactor == null)) && (
+        <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/30 p-3.5 text-xs text-amber-800 dark:text-amber-300">
+          <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
+          <span>
+            {factorsError
+              ? 'Could not load emission factors from the server. Carbon calculations and activity logging are disabled until the catalog is available.'
+              : 'Required backend emission factor(s) (electricity_grid / electricity_solar in kWh) are missing. Carbon calculations and logging are disabled rather than using a fallback factor.'}
+          </span>
+        </div>
+      )}
 
       {/* ── Summary KPI Cards ── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -338,14 +347,24 @@ export default function EnergySimulatorPage() {
         />
 
         <StatCard
-          title={t('energySimulator.gridCarbonEmissions', { defaultValue: 'Grid Carbon Emissions' })}
-          value={`${metrics.netCarbonKg} ${t('activitiesPage.units.kg', { defaultValue: 'kg' })}`}
-          unit="CO₂e"
+          title={t('energySimulator.gridCarbonEmissions', { defaultValue: 'Electricity Carbon Emissions' })}
+          value={
+            metrics.netCarbonKg == null
+              ? '—'
+              : `${metrics.netCarbonKg} ${t('activitiesPage.units.kg', { defaultValue: 'kg' })}`
+          }
+          unit={metrics.netCarbonKg == null ? '' : 'CO₂e'}
           icon={Leaf}
           iconBg="bg-teal-100 dark:bg-teal-900/30"
           iconColor="text-teal-600 dark:text-teal-400"
           trend={metrics.carbonAvoidedKg > 0 ? 'down' : 'neutral'}
-          trendLabel={metrics.carbonAvoidedKg > 0 ? `-${metrics.carbonAvoidedKg} kg avoided` : '0.72 kg CO₂e / kWh'}
+          trendLabel={
+            metrics.netCarbonKg == null
+              ? factorsLoading ? 'Loading backend factor…' : 'Backend factor unavailable'
+              : metrics.carbonAvoidedKg > 0
+              ? `-${metrics.carbonAvoidedKg} kg avoided (${gridFactorEntry.source})`
+              : `${gridFactor} kg CO₂e / kWh (${gridFactorEntry.source})`
+          }
         />
 
         <StatCard
@@ -422,7 +441,9 @@ export default function EnergySimulatorPage() {
             </div>
             <div className="bg-white/80 dark:bg-slate-900/60 p-3 rounded-2xl border border-amber-100 dark:border-amber-900/40">
               <span className="text-slate-400 block text-[10px]">{t('energySimulator.carbonSlashed', { defaultValue: 'Carbon Slashed' })}</span>
-              <span className="font-extrabold text-teal-600 dark:text-teal-400 text-sm">~{metrics.carbonAvoidedKg} kg CO₂e/mo</span>
+              <span className="font-extrabold text-teal-600 dark:text-teal-400 text-sm">
+                {metrics.carbonAvoidedKg == null ? '—' : `~${metrics.carbonAvoidedKg} kg CO₂e/mo`}
+              </span>
             </div>
           </div>
         )}
@@ -452,9 +473,9 @@ export default function EnergySimulatorPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {appliances.map((app) => {
-            const duty = app.id === 'fridge' ? 0.45 : 1.0;
-            const appMonthlyKwh = Math.round(((app.powerW * app.qty * app.hoursPerDay * duty) / 1000) * 30);
-            const appMonthlyCarbon = (appMonthlyKwh * 0.72).toFixed(1);
+            const appMonthlyKwh = calculateApplianceMonthlyKwh(app);
+            const appMonthlyCarbon =
+              gridFactor == null ? null : (appMonthlyKwh * gridFactor).toFixed(1);
 
             return (
               <Card key={app.id} className="p-4 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-emerald-300 dark:hover:border-emerald-700 transition-all">
@@ -466,7 +487,10 @@ export default function EnergySimulatorPage() {
                         {t(`energySimulator.appliances.${app.id}.name`, { defaultValue: app.name })}
                       </h3>
                       <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-extrabold">
-                        {app.powerW}W · ~{appMonthlyKwh} {t('activitiesPage.units.kWh', { defaultValue: 'kWh' })}/mo (~{appMonthlyCarbon} {t('activitiesPage.units.kg', { defaultValue: 'kg' })} CO₂e)
+                        {app.powerW}W · ~{appMonthlyKwh} {t('activitiesPage.units.kWh', { defaultValue: 'kWh' })}/mo
+                        {appMonthlyCarbon != null
+                          ? ` (~${appMonthlyCarbon} ${t('activitiesPage.units.kg', { defaultValue: 'kg' })} CO₂e)`
+                          : ''}
                       </span>
                     </div>
                   </div>

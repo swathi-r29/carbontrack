@@ -28,13 +28,17 @@ class ActivityService {
    * @returns {Promise<ActivityLog>}
    */
   async logTransportActivity(data) {
-    const { data: res } = await axiosInstance.post(API_ENDPOINTS.ACTIVITY_LOGS_TRANSPORT, {
+    const payload = {
       transportMode: data.transportMode,
       distance: Number(data.distance),
       unit: data.unit || 'km',
       logDate: data.logDate || new Date().toISOString().split('T')[0],
       notes: data.notes || '',
-    });
+    };
+    if (data.passengers != null && Number(data.passengers) >= 1) {
+      payload.passengers = Math.floor(Number(data.passengers));
+    }
+    const { data: res } = await axiosInstance.post(API_ENDPOINTS.ACTIVITY_LOGS_TRANSPORT, payload);
     return res;
   }
 
@@ -45,8 +49,8 @@ class ActivityService {
    */
   async logElectricityActivity(data) {
     const { data: res } = await axiosInstance.post(API_ENDPOINTS.ACTIVITY_LOGS_ELECTRICITY, {
-      energySource: data.energySource || 'grid',
-      kwhConsumed: Number(data.kwhConsumed || data.amount || 0),
+      energySource: data.energySource || 'electricity_grid',
+      kwhConsumed: Number(data.kwhConsumed ?? data.amount ?? 0),
       unit: data.unit || 'kWh',
       logDate: data.logDate || new Date().toISOString().split('T')[0],
       notes: data.notes || '',

@@ -17,6 +17,13 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
 import { useActivity } from '@/context/ActivityContext';
+import { getEmissionFactors } from '@/api/emissionFactorApi';
+import { lookupEmissionFactor } from '@/utils/emissionFactorHelpers';
+import {
+  calcHaversineKm,
+  calculateRouteModes,
+  buildRouteLogPayload,
+} from '@/utils/routeCalculations';
 import { Card, Badge, Button } from '@/components/ui';
 import activityService from '@/services/api/activityService';
 import { formatEmission } from '@/utils/formatters';
@@ -72,22 +79,7 @@ const INDIAN_ROUTE_PRESETS = [
   { label: 'Kochi ➔ Madurai', origin: 'Kochi (Cochin)', dest: 'Madurai', distance: 210 },
 ];
 
-/* Haversine distance calculator */
-function calcHaversine(lat1, lon1, lat2, lon2) {
-  const R = 6371;
-  const dLat = ((lat2 - lat1) * Math.PI) / 180;
-  const dLon = ((lon2 - lon1) * Math.PI) / 180;
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos((lat1 * Math.PI) / 180) *
-      Math.cos((lat2 * Math.PI) / 180) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return Math.max(1, Math.round(R * c));
-}
-
-/* ── Emission factors per passenger-km (in kg CO2e / km) ── */
+/* ── Transit modes (numeric factors loaded from backend catalog) ── */
 const TRANSIT_MODES = [
   {
     id: 'bike',
@@ -95,7 +87,6 @@ const TRANSIT_MODES = [
     title: 'Bicycle / Walking',
     category: 'transport',
     backendMode: 'bike',
-    factor: 0.0,
     icon: Bike,
     color: 'emerald',
     badgeText: 'Zero Emission',
@@ -108,7 +99,6 @@ const TRANSIT_MODES = [
     title: 'Vande Bharat / Express Train',
     category: 'transport',
     backendMode: 'train',
-    factor: 0.041,
     icon: Train,
     color: 'teal',
     badgeText: 'Ultra Low Impact',
@@ -121,7 +111,6 @@ const TRANSIT_MODES = [
     title: 'Electric Vehicle (EV Car)',
     category: 'transport',
     backendMode: 'car_electric',
-    factor: 0.053,
     icon: Zap,
     color: 'green',
     badgeText: 'Clean Energy',
@@ -134,7 +123,6 @@ const TRANSIT_MODES = [
     title: 'KSRTC / State / Private Bus',
     category: 'transport',
     backendMode: 'bus',
-    factor: 0.082,
     icon: Bus,
     color: 'cyan',
     badgeText: 'Low Impact',
@@ -147,7 +135,6 @@ const TRANSIT_MODES = [
     title: 'Petrol Sedan / Hatchback',
     category: 'transport',
     backendMode: 'car_petrol',
-    factor: 0.192,
     icon: Car,
     color: 'amber',
     badgeText: 'Moderate Impact',
@@ -160,7 +147,6 @@ const TRANSIT_MODES = [
     title: 'Diesel SUV / Taxi',
     category: 'transport',
     backendMode: 'car_diesel',
-    factor: 0.245,
     icon: Fuel,
     color: 'rose',
     badgeText: 'High Impact',
@@ -173,7 +159,6 @@ const TRANSIT_MODES = [
     title: 'Domestic Flight',
     category: 'transport',
     backendMode: 'flight_short',
-    factor: 0.265,
     icon: Plane,
     color: 'purple',
     badgeText: 'Extreme Impact',
@@ -186,7 +171,7 @@ const DISTANCE_PRESETS = [10, 25, 50, 150, 350, 500];
 
 export default function RoutePlannerPage() {
   const { t } = useTranslation();
-  const { fetchActivities } = useActivity();
+  const { fetchLogs } = useActivity();
   const mapContainerRef = useRef(null);
   const mapInstanceRef = useRef(null);
   const originMarkerRef = useRef(null);
@@ -198,11 +183,46 @@ export default function RoutePlannerPage() {
   const [destCoords, setDestCoords] = useState({ lat: 12.9716, lon: 77.5946, name: 'Bengaluru (Point B)' });
   const [originText, setOriginText] = useState('Chennai');
   const [destText, setDestText] = useState('Bengaluru');
-  const [distance, setDistance] = useState(350); // km
+  const [distance, setDistance] = useState(350); // km (initial Chennai–Bengaluru preset road distance)
+  const [distanceSource, setDistanceSource] = useState('preset'); // 'preset' | 'geodesic' | 'manual'
   const [passengers, setPassengers] = useState(1);
   const [frequency, setFrequency] = useState('single');
   const [loggingId, setLoggingId] = useState(null);
   const [clickStep, setClickStep] = useState(0);
+  const [emissionFactors, setEmissionFactors] = useState([]);
+  const [factorsLoading, setFactorsLoading] = useState(true);
+  const [factorsError, setFactorsError] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setFactorsLoading(true);
+    setFactorsError(false);
+    getEmissionFactors()
+      .then((catalog) => {
+        if (active) setEmissionFactors(catalog);
+      })
+      .catch((err) => {
+        console.error('Failed to load emission factors for Route Planner:', err);
+        if (active) {
+          setEmissionFactors([]);
+          setFactorsError(true);
+        }
+      })
+      .finally(() => {
+        if (active) setFactorsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const factorMap = useMemo(() => {
+    const map = {};
+    TRANSIT_MODES.forEach((mode) => {
+      map[mode.backendMode] = lookupEmissionFactor(emissionFactors, mode.backendMode, 'km');
+    });
+    return map;
+  }, [emissionFactors]);
 
   /* Initialize Leaflet Map on right panel */
   useEffect(() => {
@@ -240,14 +260,23 @@ export default function RoutePlannerPage() {
 
     map.fitBounds(line.getBounds(), { padding: [30, 30] });
 
+    const syncDistanceFromMarkers = () => {
+      const oPos = oMarker.getLatLng();
+      const dPos = dMarker.getLatLng();
+      setDistance(calcHaversineKm(oPos.lat, oPos.lng, dPos.lat, dPos.lng));
+      setDistanceSource('geodesic');
+    };
+
     oMarker.on('dragend', () => {
       const pos = oMarker.getLatLng();
       setOriginCoords((prev) => ({ ...prev, lat: pos.lat, lon: pos.lng }));
+      syncDistanceFromMarkers();
     });
 
     dMarker.on('dragend', () => {
       const pos = dMarker.getLatLng();
       setDestCoords((prev) => ({ ...prev, lat: pos.lat, lon: pos.lng }));
+      syncDistanceFromMarkers();
     });
 
     map.on('click', (e) => {
@@ -257,12 +286,14 @@ export default function RoutePlannerPage() {
           oMarker.setLatLng([lat, lng]);
           setOriginCoords({ lat, lon: lng, name: `Pin A (${lat.toFixed(2)}, ${lng.toFixed(2)})` });
           setOriginText(`Custom Location (${lat.toFixed(2)}, ${lng.toFixed(2)})`);
+          syncDistanceFromMarkers();
           toast.success('Origin (Point A) set!');
           return 1;
         } else {
           dMarker.setLatLng([lat, lng]);
           setDestCoords({ lat, lon: lng, name: `Pin B (${lat.toFixed(2)}, ${lng.toFixed(2)})` });
           setDestText(`Custom Location (${lat.toFixed(2)}, ${lng.toFixed(2)})`);
+          syncDistanceFromMarkers();
           toast.success('Destination (Point B) set!');
           return 0;
         }
@@ -275,7 +306,7 @@ export default function RoutePlannerPage() {
     };
   }, []);
 
-  /* Sync Leaflet map when coordinates change */
+  /* Sync Leaflet marker positions & polyline without overwriting preset/manual distance */
   useEffect(() => {
     if (!mapInstanceRef.current || !originMarkerRef.current || !destMarkerRef.current) return;
 
@@ -288,17 +319,16 @@ export default function RoutePlannerPage() {
         [destCoords.lat, destCoords.lon],
       ]);
     }
-
-    const dist = calcHaversine(originCoords.lat, originCoords.lon, destCoords.lat, destCoords.lon);
-    setDistance(dist);
   }, [originCoords, destCoords]);
 
-  /* Handle City Selection */
+  /* Handle City Selection (computes geodesic distance explicitly) */
   const handleOriginCitySelect = (cityName) => {
     setOriginText(cityName);
     const city = INDIAN_CITIES.find((c) => c.name === cityName);
     if (city) {
       setOriginCoords({ lat: city.lat, lon: city.lon, name: city.name });
+      setDistance(calcHaversineKm(city.lat, city.lon, destCoords.lat, destCoords.lon));
+      setDistanceSource('geodesic');
       if (mapInstanceRef.current) {
         mapInstanceRef.current.flyTo([city.lat, city.lon], 7);
       }
@@ -310,6 +340,8 @@ export default function RoutePlannerPage() {
     const city = INDIAN_CITIES.find((c) => c.name === cityName);
     if (city) {
       setDestCoords({ lat: city.lat, lon: city.lon, name: city.name });
+      setDistance(calcHaversineKm(originCoords.lat, originCoords.lon, city.lat, city.lon));
+      setDistanceSource('geodesic');
       if (mapInstanceRef.current) {
         mapInstanceRef.current.flyTo([city.lat, city.lon], 7);
       }
@@ -320,6 +352,7 @@ export default function RoutePlannerPage() {
     setOriginText(preset.origin);
     setDestText(preset.dest);
     setDistance(preset.distance);
+    setDistanceSource('preset');
 
     const oCity = INDIAN_CITIES.find((c) => c.name.includes(preset.origin));
     const dCity = INDIAN_CITIES.find((c) => c.name.includes(preset.dest));
@@ -332,60 +365,55 @@ export default function RoutePlannerPage() {
     }
   };
 
-  /* Calculations */
-  const calculations = useMemo(() => {
-    const multiplier = frequency === 'weekly' ? 5 * 52 : 1;
-    const effectivePassengers = Math.max(1, passengers);
+  /* Calculations using centralised backend factors */
+  const calculations = useMemo(
+    () =>
+      calculateRouteModes({
+        modes: TRANSIT_MODES,
+        factorMap,
+        distanceKm: distance,
+        passengers,
+        frequency,
+      }),
+    [factorMap, distance, passengers, frequency]
+  );
 
-    const modeEmissions = TRANSIT_MODES.map((mode) => {
-      const isCar = mode.id.startsWith('car_');
-      const passDivisor = isCar ? effectivePassengers : 1;
-      const perTripEmissions = (mode.factor * distance) / passDivisor;
-      const totalPeriodEmissions = perTripEmissions * multiplier;
-
-      return {
-        ...mode,
-        perTripEmissions,
-        totalPeriodEmissions,
-      };
-    });
-
-    const petrolMode = modeEmissions.find((m) => m.id === 'car_petrol');
-    const maxEmissionMode = modeEmissions.reduce((max, m) => (m.perTripEmissions > max.perTripEmissions ? m : max), modeEmissions[0]);
-
-    return {
-      modes: modeEmissions,
-      petrolBaseline: petrolMode ? petrolMode.perTripEmissions : 0,
-      maxEmissions: maxEmissionMode.perTripEmissions || 1,
-    };
-  }, [distance, passengers, frequency]);
-
-  /* Log selected transit option */
+  /* Log selected transit option (single trip; backend computes carpool passenger-km) */
   const handleLogActivity = async (mode) => {
+    if (mode.factor == null) {
+      toast.error(`Emission factor for ${mode.title} is unavailable in the backend catalog.`);
+      return;
+    }
     setLoggingId(mode.id);
     try {
-      const today = new Date().toISOString().split('T')[0];
-      const notesStr = `Route: ${originText} to ${destText} (${distance} km via ${mode.title})`;
-
-      await activityService.logTransportActivity({
-        transportMode: mode.backendMode,
-        distance: Number(distance),
-        unit: 'km',
-        logDate: today,
-        notes: notesStr,
+      const payload = buildRouteLogPayload({
+        mode,
+        distanceKm: distance,
+        passengers,
+        originText,
+        destText,
+        logDate: new Date().toISOString().split('T')[0],
       });
 
-      toast.success(`Logged ${distance} km ${mode.title} trip (${formatEmission(mode.perTripEmissions)})!`);
-      
+      const saved = await activityService.logTransportActivity(payload);
+      const persistedEmissions = Number(saved?.calculatedEmissions ?? 0);
+      const shareSuffix =
+        mode.shareable && passengers > 1 ? ` (shared across ${passengers} passengers)` : '';
+
+      toast.success(
+        `Logged ${distance} km ${mode.title} trip${shareSuffix} (${formatEmission(persistedEmissions)})!`
+      );
+
       // Dispatch global activity-logged event so Challenges & Dashboard update immediately
       window.dispatchEvent(new Event('activity-logged'));
 
-      if (fetchActivities) {
-        await fetchActivities();
+      if (fetchLogs) {
+        await fetchLogs();
       }
     } catch (err) {
       console.error('Failed to log route activity:', err);
-      toast.error('Failed to log activity. Please try again.');
+      const msg = err?.response?.data?.error || 'Failed to log activity. Please try again.';
+      toast.error(msg);
     } finally {
       setLoggingId(null);
     }
@@ -499,7 +527,10 @@ export default function RoutePlannerPage() {
                   min="1"
                   max="1000"
                   value={distance}
-                  onChange={(e) => setDistance(Number(e.target.value))}
+                  onChange={(e) => {
+                    setDistance(Number(e.target.value));
+                    setDistanceSource('manual');
+                  }}
                   className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-lg appearance-none cursor-pointer accent-emerald-500"
                 />
 
@@ -508,7 +539,10 @@ export default function RoutePlannerPage() {
                   {DISTANCE_PRESETS.map((preset) => (
                     <button
                       key={preset}
-                      onClick={() => setDistance(preset)}
+                      onClick={() => {
+                        setDistance(preset);
+                        setDistanceSource('manual');
+                      }}
                       className={`px-2 py-0.5 text-xs font-semibold rounded-lg transition-all ${
                         distance === preset
                           ? 'bg-emerald-500 text-white shadow-sm'
@@ -630,13 +664,21 @@ export default function RoutePlannerPage() {
                 <span className="text-slate-500 dark:text-slate-400">
                   {t('routePlanner.petrolCarFootprint', { defaultValue: 'Petrol Car Footprint:' })}
                 </span>
-                <span className="font-bold text-amber-600 dark:text-amber-400">{formatEmission(calculations.petrolBaseline)}</span>
+                <span className="font-bold text-amber-600 dark:text-amber-400">
+                  {calculations.petrolBaseline == null ? '—' : formatEmission(calculations.petrolBaseline)}
+                </span>
               </div>
             </div>
           </div>
 
           <div className="mt-3 pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
-            <span>{t('routePlanner.geodesicDistance', { defaultValue: 'Geodesic Distance' })}</span>
+            <span>
+              {distanceSource === 'preset'
+                ? t('routePlanner.presetRoadDistance', { defaultValue: 'Preset Road Distance' })
+                : distanceSource === 'manual'
+                ? t('routePlanner.manualDistance', { defaultValue: 'Manual Distance' })
+                : t('routePlanner.geodesicDistance', { defaultValue: 'Geodesic (straight-line) Distance' })}
+            </span>
             <span className="text-emerald-600 dark:text-emerald-400 font-bold">{distance} km</span>
           </div>
         </Card>
@@ -655,12 +697,21 @@ export default function RoutePlannerPage() {
           </div>
         </div>
 
+        {!factorsLoading && factorsError && (
+          <div className="mb-4 rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/30 p-3 text-xs text-amber-800 dark:text-amber-300">
+            Could not load backend emission factors. Mode calculations and logging are disabled rather than using hardcoded fallbacks.
+          </div>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {calculations.modes.map((mode) => {
             const Icon = mode.icon;
             const isLogging = loggingId === mode.id;
-            const emissions = mode.perTripEmissions;
-            const intensityPct = Math.min(100, Math.max(4, (emissions / calculations.maxEmissions) * 100));
+            const hasFactor = mode.factor != null;
+            const emissions = mode.perTripEmissions ?? 0;
+            const intensityPct = hasFactor
+              ? Math.min(100, Math.max(4, (emissions / calculations.maxEmissions) * 100))
+              : 0;
 
             return (
               <Card
@@ -679,7 +730,11 @@ export default function RoutePlannerPage() {
                           {t(`routePlanner.modes.${mode.id}.title`, { defaultValue: mode.title })}
                         </h3>
                         <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                          {mode.factor === 0 ? '0 g CO₂ / km' : `${(mode.factor * 1000).toFixed(0)} g CO₂ / km`}
+                          {!hasFactor
+                            ? factorsLoading ? 'Loading backend factor…' : 'Factor unavailable'
+                            : mode.factor === 0
+                            ? `0 g CO₂e / km · ${mode.factorSource}`
+                            : `${(mode.factor * 1000).toFixed(0)} g CO₂e / km · ${mode.factorSource}`}
                         </p>
                       </div>
                     </div>
@@ -697,11 +752,15 @@ export default function RoutePlannerPage() {
                     <div className="flex justify-between items-baseline mb-1.5">
                       <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                         {frequency === 'weekly'
-                          ? t('routePlanner.annualCommuteImpact', { defaultValue: 'Annual Commute Impact' })
+                          ? t('routePlanner.annualCommuteImpact', { defaultValue: 'Annual Commute (260 trips)' })
                           : t('routePlanner.tripFootprint', { defaultValue: 'Trip Footprint' })}
                       </span>
                       <span className="text-lg font-extrabold text-slate-900 dark:text-white">
-                        {emissions === 0 ? '0.00 kg CO₂e' : formatEmission(frequency === 'weekly' ? mode.totalPeriodEmissions : emissions)}
+                        {!hasFactor
+                          ? '—'
+                          : emissions === 0
+                          ? '0.00 kg CO₂e'
+                          : formatEmission(frequency === 'weekly' ? mode.totalPeriodEmissions : emissions)}
                       </span>
                     </div>
 
@@ -709,7 +768,9 @@ export default function RoutePlannerPage() {
                     <div className="w-full h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
                       <div
                         className={`h-full transition-all duration-500 ${
-                          mode.factor === 0
+                          !hasFactor
+                            ? 'bg-slate-300 dark:bg-slate-600'
+                            : mode.factor === 0
                             ? 'bg-emerald-500'
                             : mode.factor < 0.06
                             ? 'bg-teal-500'
@@ -719,7 +780,7 @@ export default function RoutePlannerPage() {
                             ? 'bg-amber-500'
                             : 'bg-rose-500'
                         }`}
-                        style={{ width: `${mode.factor === 0 ? 5 : intensityPct}%` }}
+                        style={{ width: `${!hasFactor ? 0 : mode.factor === 0 ? 5 : intensityPct}%` }}
                       />
                     </div>
                   </div>
@@ -728,13 +789,13 @@ export default function RoutePlannerPage() {
                 {/* Log Action Button */}
                 <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
                   <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                    {distance} km
+                    {distance} km{mode.shareable && passengers > 1 ? ` ÷ ${passengers}` : ''}
                   </span>
 
                   <Button
                     size="sm"
-                    variant={mode.factor < 0.1 ? 'primary' : 'outline'}
-                    disabled={isLogging}
+                    variant={hasFactor && mode.factor < 0.1 ? 'primary' : 'outline'}
+                    disabled={isLogging || !hasFactor || factorsLoading}
                     onClick={() => handleLogActivity(mode)}
                     className="gap-1.5 text-xs font-bold"
                   >
@@ -743,7 +804,14 @@ export default function RoutePlannerPage() {
                     ) : (
                       <Plus className="h-3.5 w-3.5" />
                     )}
-                    <span>{t('routePlanner.logTrip', { mode: t(`routePlanner.modes.${mode.id}.title`, { defaultValue: mode.title }), defaultValue: `Log ${mode.title} Trip` })}</span>
+                    <span>
+                      {frequency === 'weekly'
+                        ? 'Log 1 Trip'
+                        : t('routePlanner.logTrip', {
+                            mode: t(`routePlanner.modes.${mode.id}.title`, { defaultValue: mode.title }),
+                            defaultValue: `Log ${mode.title} Trip`,
+                          })}
+                    </span>
                   </Button>
                 </div>
               </Card>
