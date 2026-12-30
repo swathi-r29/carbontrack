@@ -5,6 +5,7 @@ import com.carbontrack.backend.repository.*;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.annotation.Order;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -12,12 +13,16 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
+/**
+ * Optional demo data initializer.
+ * Disabled by default in production; requires explicit carbontrack.demo.enabled=true
+ * (CARBONTRACK_DEMO_ENABLED=true) and a non-blank CARBONTRACK_DEMO_PASSWORD.
+ */
 @Component
 @Profile("!test")
+@ConditionalOnProperty(name = "carbontrack.demo.enabled", havingValue = "true", matchIfMissing = false)
 @Order(20)
 public class DevelopmentDemoDataInitializer implements ApplicationRunner {
     private final OrganisationRepository organisationRepository;
@@ -30,9 +35,7 @@ public class DevelopmentDemoDataInitializer implements ApplicationRunner {
     private final UserChallengeRepository userChallengeRepository;
     private final PasswordEncoder passwordEncoder;
 
-    @Value("${carbontrack.demo.enabled:true}")
-    private boolean enabled;
-    @Value("${carbontrack.demo.password:Password@123}")
+    @Value("${carbontrack.demo.password:}")
     private String configuredPassword;
 
     public DevelopmentDemoDataInitializer(
@@ -55,7 +58,12 @@ public class DevelopmentDemoDataInitializer implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        String targetPassword = (configuredPassword != null && !configuredPassword.isBlank()) ? configuredPassword : "Password@123";
+        if (configuredPassword == null || configuredPassword.isBlank()) {
+            throw new IllegalStateException("CARBONTRACK_DEMO_PASSWORD must be configured when CARBONTRACK_DEMO_ENABLED=true");
+        }
+        if (configuredPassword.length() < 8) {
+            throw new IllegalStateException("CARBONTRACK_DEMO_PASSWORD must contain at least 8 characters");
+        }
 
         seedDefaultChallenges();
 
@@ -68,12 +76,11 @@ public class DevelopmentDemoDataInitializer implements ApplicationRunner {
                     }
                 });
 
-        if (!enabled || organisationRepository.count() > 0) {
+        if (organisationRepository.count() > 0) {
             return;
         }
 
-        String rawPassword = targetPassword;
-        String passwordHash = passwordEncoder.encode(rawPassword);
+        String passwordHash = passwordEncoder.encode(configuredPassword);
         Badge badge = badgeRepository.save(new Badge(null, "Carbon Starter",
                 "Logged initial sustainability activities", "STREAK", 3.0));
         Challenge challenge = challengeRepository.findAll().stream().findFirst().orElse(null);

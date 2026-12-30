@@ -5,21 +5,28 @@ import com.carbontrack.backend.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Optional first-admin bootstrap initializer.
+ * Disabled by default outside dev; requires explicit carbontrack.bootstrap.admin-enabled=true
+ * (CARBONTRACK_ADMIN_ENABLED=true) along with CARBONTRACK_ADMIN_EMAIL and CARBONTRACK_ADMIN_PASSWORD.
+ */
 @Component
 @Profile("!test")
+@ConditionalOnProperty(name = "carbontrack.bootstrap.admin-enabled", havingValue = "true", matchIfMissing = false)
 public class DevelopmentAdminInitializer implements ApplicationRunner {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
 
-    @Value("${carbontrack.bootstrap.admin-email:admin@demo.carbontrack.local}")
+    @Value("${carbontrack.bootstrap.admin-email:}")
     private String adminEmail;
 
-    @Value("${carbontrack.bootstrap.admin-password:AdminPassword123!}")
+    @Value("${carbontrack.bootstrap.admin-password:}")
     private String adminPassword;
 
     public DevelopmentAdminInitializer(UserRepository userRepository, PasswordEncoder passwordEncoder) {
@@ -30,7 +37,7 @@ public class DevelopmentAdminInitializer implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        if (adminEmail.isBlank() || adminPassword.isBlank()) {
+        if (adminEmail == null || adminEmail.isBlank() || adminPassword == null || adminPassword.isBlank()) {
             return;
         }
         if (adminPassword.length() < 12) {

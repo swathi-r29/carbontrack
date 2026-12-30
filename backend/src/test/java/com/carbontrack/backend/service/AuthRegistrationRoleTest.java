@@ -46,7 +46,8 @@ class AuthRegistrationRoleTest {
 
         AuthServiceImpl service = new AuthServiceImpl(
                 users, organisations, encoder, jwt, mock(AuthenticationManager.class),
-                mock(PasswordResetTokenRepository.class), mock(EmailService.class));
+                mock(PasswordResetTokenRepository.class), mock(EmailService.class),
+                mock(com.carbontrack.backend.service.GoogleOAuth2Service.class));
         RegisterRequest request = new RegisterRequest();
         request.setFullName("Employee One");
         request.setUsername("employee");
@@ -83,7 +84,8 @@ class AuthRegistrationRoleTest {
 
         AuthServiceImpl service = new AuthServiceImpl(
                 users, organisations, encoder, jwt, mock(AuthenticationManager.class),
-                mock(PasswordResetTokenRepository.class), mock(EmailService.class));
+                mock(PasswordResetTokenRepository.class), mock(EmailService.class),
+                mock(com.carbontrack.backend.service.GoogleOAuth2Service.class));
 
         LoginRequest standardReq = new LoginRequest();
         standardReq.setEmail("mouli@example.com");

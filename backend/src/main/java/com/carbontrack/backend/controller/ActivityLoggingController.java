@@ -91,20 +91,30 @@ public class ActivityLoggingController {
         return ResponseEntity.ok(activityLoggingService.logActivity(internalRequest));
     }
 
+    private static final long MAX_RECEIPT_BYTES = 5L * 1024L * 1024L; // 5 MB
+
     @PostMapping("/scan")
-    public ResponseEntity<ActivityScanResponse> scanReceipt(@RequestParam("file") MultipartFile file) {
+    public ResponseEntity<?> scanReceipt(@RequestParam("file") MultipartFile file) {
         if (file == null || file.isEmpty()) {
-            return ResponseEntity.badRequest().build();
+            return ResponseEntity.badRequest().body(java.util.Map.of("error", "Receipt image is required"));
+        }
+        if (file.getSize() > MAX_RECEIPT_BYTES) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("error", "Receipt image must be 5 MB or smaller"));
+        }
+        String contentType = file.getContentType() != null ? file.getContentType().toLowerCase().trim() : "";
+        if (!com.carbontrack.backend.service.FileUploadService.ALLOWED_IMAGE_TYPES.contains(contentType)) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("error", "Only PNG, JPEG, WebP, or GIF images are supported"));
         }
         try {
             byte[] bytes = file.getBytes();
-            String contentType = file.getContentType();
+            if (!com.carbontrack.backend.service.FileUploadService.hasValidImageMagicBytes(bytes, contentType)) {
+                return ResponseEntity.badRequest().body(java.util.Map.of("error", "Uploaded file is not a valid image"));
+            }
             String originalFilename = file.getOriginalFilename();
             ActivityScanResponse response = geminiClientService.parseReceiptImage(bytes, contentType, originalFilename);
             return ResponseEntity.ok(response);
         } catch (Exception e) {
-            e.printStackTrace();
-            return ResponseEntity.internalServerError().build();
+            return ResponseEntity.internalServerError().body(java.util.Map.of("error", "Failed to process receipt image"));
         }
     }
 }

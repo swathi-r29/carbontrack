@@ -12,6 +12,7 @@ import {
   createOrganisationEmployee, updateOrganisationEmployee, createOrganisationActivity,
 } from '@/api/organisationApi';
 import { formatMonthLabel, formatUserName, formatActivityName, formatReportTypeName } from '@/utils/formatters';
+import { escapeCsvCell } from '@/utils/csv';
 import EcoLottie from '@/components/organisation/EcoLottie';
 import FallingLeaves from '@/components/organisation/FallingLeaves';
 import OrganisationAnalyticsPage from '@/pages/organisation/OrganisationAnalyticsPage';
@@ -1338,7 +1339,7 @@ function ReportCentre({ data }) {
   };
 
   const csv = async () => {
-    const quote = (v) => `"${String(v ?? '').replaceAll('"', '""')}"`;
+    const quote = escapeCsvCell;
     const logs = data.activityLogs || [];
     const employees = data.employees || [];
     const categories = data.categoryBreakdown || [];

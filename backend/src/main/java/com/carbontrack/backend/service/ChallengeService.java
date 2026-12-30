@@ -182,6 +182,14 @@ public class ChallengeService {
         Challenge challenge = challengeRepository.findById(challengeId)
                 .orElseThrow(() -> new IllegalArgumentException("Challenge not found: " + challengeId));
 
+        if (challenge.getOrganisationId() != null) {
+            com.carbontrack.backend.entity.User currentUser = securityService.getCurrentUser();
+            Long userOrgId = currentUser.getOrganisation() != null ? currentUser.getOrganisation().getId() : null;
+            if (!challenge.getOrganisationId().equals(userOrgId)) {
+                throw new org.springframework.security.access.AccessDeniedException("Access denied to this organisation challenge");
+            }
+        }
+
         Optional<UserChallenge> existing = userChallengeRepository
                 .findByUserIdAndChallenge_Id(userId, challengeId);
 

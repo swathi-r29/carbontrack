@@ -93,11 +93,17 @@ public class GoogleAuthController {
             User user = userRepository.findByEmailIgnoreCase(normalizedEmail)
                 .or(() -> userRepository.findByEmail(normalizedEmail))
                 .orElseGet(() -> createIndividualGoogleUser(normalizedEmail, name, picture));
+
+            if (user.getStatus() != null && !"ACTIVE".equalsIgnoreCase(user.getStatus())) {
+                return ResponseEntity.status(403).body(
+                    new AuthResponse(null, null, null, null, "Account is not active", "ERROR")
+                );
+            }
             
             // Generate persistent JWT token for Google sign-in
             String token = jwtUtil.generateToken(user, true);
             
-            logger.info("Google authentication successful for user: {}", email);
+            logger.info("Google authentication successful for userId: {}", user.getId());
             
             AuthResponse response = new AuthResponse(
                 token,
@@ -110,11 +116,15 @@ public class GoogleAuthController {
             response.setOrganisationId(user.getOrganisation() == null ? null : user.getOrganisation().getId());
             return ResponseEntity.ok(response);
             
+        } catch (IllegalArgumentException e) {
+            logger.warn("Google token verification rejected: {}", e.getMessage());
+            return ResponseEntity.status(401).body(
+                new AuthResponse(null, null, null, null, "Authentication failed: " + e.getMessage(), "ERROR")
+            );
         } catch (Exception e) {
-            String errorMsg = (e.getMessage() != null && !e.getMessage().isBlank()) ? e.getMessage() : e.getClass().getSimpleName();
-            logger.error("Google token verification failed: {}", errorMsg, e);
-            return ResponseEntity.badRequest().body(
-                new AuthResponse(null, null, null, null, "Authentication failed: " + errorMsg, "ERROR")
+            logger.error("Google token verification error ({})", e.getClass().getSimpleName());
+            return ResponseEntity.status(401).body(
+                new AuthResponse(null, null, null, null, "Authentication failed", "ERROR")
             );
         }
     }

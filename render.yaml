@@ -11,7 +11,7 @@ services:
       - key: PORT
         value: 8080
       - key: JWT_SECRET
-        value: carbontrackProductionSecretKeyForJwtSigningMustBeAtLeast256BitsLongForHMACSHA256
+        generateValue: true
       - key: DATABASE_URL
         sync: false
       - key: DB_USERNAME

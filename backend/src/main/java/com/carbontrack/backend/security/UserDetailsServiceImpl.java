@@ -24,9 +24,13 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         User user = userRepository.findByEmailIgnoreCaseOrUsernameIgnoreCase(identifier, identifier)
                 .orElseThrow(() -> new UsernameNotFoundException("No user found for that email or username"));
 
+        boolean active = user.getStatus() == null || user.getStatus().isBlank()
+                || "ACTIVE".equalsIgnoreCase(user.getStatus());
+
         return org.springframework.security.core.userdetails.User.builder()
                 .username(user.getEmail())
                 .password(user.getPasswordHash())
+                .disabled(!active)
                 .authorities(List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole())))
                 .build();
     }

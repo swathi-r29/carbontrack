@@ -29,10 +29,14 @@ public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
     private final UserDetailsServiceImpl userDetailsService;
+    private final GlobalCorsFilter globalCorsFilter;
 
-    public SecurityConfig(JwtAuthFilter jwtAuthFilter, UserDetailsServiceImpl userDetailsService) {
+    public SecurityConfig(JwtAuthFilter jwtAuthFilter,
+                          UserDetailsServiceImpl userDetailsService,
+                          GlobalCorsFilter globalCorsFilter) {
         this.jwtAuthFilter = jwtAuthFilter;
         this.userDetailsService = userDetailsService;
+        this.globalCorsFilter = globalCorsFilter;
     }
 
     @Bean
@@ -42,8 +46,7 @@ public class SecurityConfig {
 
     @Bean
     public DaoAuthenticationProvider authenticationProvider() {
-        DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
-        provider.setUserDetailsService(userDetailsService);
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
         provider.setPasswordEncoder(passwordEncoder());
         return provider;
     }
@@ -56,14 +59,7 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOriginPatterns(List.of(
-            "https://carbontrack-navy.vercel.app",
-            "https://*.vercel.app",
-            "http://localhost:*",
-            "http://127.0.0.1:*",
-            "*"
-        ));
-
+        configuration.setAllowedOrigins(globalCorsFilter.getAllowedOriginsList());
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(GlobalCorsFilter.ALLOWED_HEADERS);
         configuration.setExposedHeaders(List.of("Authorization", "Link", "X-Total-Count"));
@@ -88,16 +84,20 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(exceptions -> exceptions
                         .authenticationEntryPoint((request, response, authException) -> {
-                            response.setHeader("Access-Control-Allow-Origin", request.getHeader("Origin") != null ? request.getHeader("Origin") : "*");
-                            response.setHeader("Access-Control-Allow-Credentials", "true");
+                            String origin = request.getHeader("Origin");
+                            if (globalCorsFilter.isAllowedOrigin(origin)) {
+                                response.setHeader("Access-Control-Allow-Origin", origin.trim());
+                                response.setHeader("Access-Control-Allow-Credentials", "true");
+                                response.setHeader("Vary", "Origin");
+                            }
                             response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Unauthorized");
                         })
                 )
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(org.springframework.http.HttpMethod.OPTIONS, "/**").permitAll()
-                        // Permit all auth endpoints, public AI chat/suggestions, and static assets
+                        // Permit auth endpoints, public AI chat/suggestions (rate-limited), and public org list
                         .requestMatchers("/api/auth/**", "/api/v1/auth/**", "/api/ai/**", "/error", "/error/**",
-                                       "/login/**", "/oauth2/**", "/h2-console/**", "/uploads/**",
+                                       "/login/**", "/oauth2/**",
                                        "/api/organisations/public").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/org-portal/**").hasRole("ORG_ADMIN")
@@ -113,7 +113,7 @@ public class SecurityConfig {
                         .logoutSuccessUrl("/login?logout")
                         .permitAll()
                 )
-                .headers(headers -> headers.frameOptions(frameOptions -> frameOptions.disable()))
+                .headers(headers -> headers.frameOptions(frameOptions -> frameOptions.sameOrigin()))
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();

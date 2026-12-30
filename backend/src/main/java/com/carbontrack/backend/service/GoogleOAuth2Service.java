@@ -1,90 +1,133 @@
 package com.carbontrack.backend.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
-import org.springframework.http.HttpHeaders;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
-import java.nio.charset.StandardCharsets;
-import java.util.Base64;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.HttpStatusCodeException;
+import org.springframework.web.client.RestTemplate;
+import org.springframework.web.util.UriComponentsBuilder;
+
+import java.net.URI;
+import java.time.Instant;
 import java.util.Map;
+import java.util.Set;
 
 /**
- * Google OAuth2 Token Verification Service
- * Decodes and validates Google OAuth ID tokens.
+ * Verifies Google OAuth2 ID tokens and access tokens directly with Google's
+ * tokeninfo / userinfo endpoints (signature, issuer, expiry, audience, and
+ * email verification). Never trusts client-decoded JWT payloads.
  */
 @Service
 public class GoogleOAuth2Service {
-    
+
     private static final Logger logger = LoggerFactory.getLogger(GoogleOAuth2Service.class);
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private static final Set<String> VALID_ISSUERS = Set.of(
+            "https://accounts.google.com",
+            "accounts.google.com"
+    );
+
+    private final RestTemplate restTemplate;
+
+    @Value("${spring.security.oauth2.client.registration.google.client-id:}")
+    private String configuredClientId;
 
     public GoogleOAuth2Service() {
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(4000);
+        factory.setReadTimeout(8000);
+        this.restTemplate = new RestTemplate(factory);
     }
-    
-    /**
-     * Decode a Google OAuth ID token (JWT) and return its claims.
-     * Note: This does NOT verify the signature, as the frontend should use
-     * Google's official client library for signature verification. This service
-     * simply extracts the claims for user lookup/creation.
-     *
-     * @param token The Google ID token (JWT)
-     * @return Map containing user information (sub, email, name, picture, email_verified)
-     * @throws Exception if the token format is invalid or claims are missing
-     */
-    public Map<String, Object> verifyGoogleToken(String token) throws Exception {
+
+    GoogleOAuth2Service(RestTemplate restTemplate, String configuredClientId) {
+        this.restTemplate = restTemplate;
+        this.configuredClientId = configuredClientId;
+    }
+
+    public Map<String, Object> verifyGoogleToken(String token) {
+        if (token == null || token.isBlank()) {
+            throw new IllegalArgumentException("Google token is required");
+        }
+        String trimmed = token.trim();
         try {
-            // JWT format: header.payload.signature
-            String[] parts = token.split("\\.");
-            if (parts.length != 3) {
-                // If not a JWT format, attempt to verify as an access token by calling Google UserInfo API
-                return fetchUserInfoFromAccessToken(token);
+            if (trimmed.split("\\.").length == 3) {
+                return verifyIdTokenViaGoogle(trimmed);
             }
-
-            // Decode the payload (second part)
-            String payload = parts[1];
-            // Add padding if necessary
-            int padding = 4 - (payload.length() % 4);
-            if (padding != 4) {
-                payload += "=".repeat(padding);
-            }
-
-            byte[] decodedBytes = Base64.getUrlDecoder().decode(payload);
-            String decodedPayload = new String(decodedBytes, StandardCharsets.UTF_8);
-
-            // Parse JSON payload
-            @SuppressWarnings("unchecked")
-            Map<String, Object> claims = objectMapper.readValue(decodedPayload, Map.class);
-
-            // Verify required fields
-            if (!claims.containsKey("email") || !claims.containsKey("sub")) {
-                throw new IllegalArgumentException(
-                        "Google token is missing required claims (email or sub)");
-            }
-
-            logger.info("Google token decoded successfully for user: {}", claims.get("email"));
-            return claims;
-        } catch (org.springframework.web.client.HttpStatusCodeException e) {
-            String errorMsg = "Google API rejected token (HTTP " + e.getStatusCode() + ")";
-            logger.error(errorMsg);
-            throw new Exception(errorMsg, e);
+            return verifyAccessTokenViaGoogle(trimmed);
+        } catch (HttpStatusCodeException e) {
+            logger.warn("Google API rejected token (HTTP {})", e.getStatusCode());
+            throw new IllegalArgumentException("Google rejected the provided token");
+        } catch (IllegalArgumentException e) {
+            throw e;
         } catch (Exception e) {
-            String errorMsg = (e.getMessage() != null && !e.getMessage().isBlank()) ? e.getMessage() : e.getClass().getSimpleName();
-            logger.error("Failed to verify Google token: {}", errorMsg, e);
-            throw new Exception(errorMsg, e);
+            logger.warn("Failed to verify Google token ({})", e.getClass().getSimpleName());
+            throw new IllegalArgumentException("Google token verification failed");
         }
     }
 
-    /**
-     * Call Google's UserInfo API to verify an access token and retrieve user profile.
-     */
-    private Map<String, Object> fetchUserInfoFromAccessToken(String accessToken) {
-        logger.info("Verifying Google token as OAuth2 Access Token");
-        RestTemplate restTemplate = new RestTemplate();
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> verifyIdTokenViaGoogle(String idToken) {
+        URI uri = UriComponentsBuilder
+                .fromUriString("https://oauth2.googleapis.com/tokeninfo")
+                .queryParam("id_token", idToken)
+                .build()
+                .encode()
+                .toUri();
+
+        ResponseEntity<Map> response = restTemplate.getForEntity(uri, Map.class);
+        if (!response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
+            throw new IllegalArgumentException("Invalid Google ID token");
+        }
+        Map<String, Object> claims = response.getBody();
+        if (claims.containsKey("error_description") || claims.containsKey("error")) {
+            throw new IllegalArgumentException("Invalid Google ID token");
+        }
+
+        Object iss = claims.get("iss");
+        if (iss == null || !VALID_ISSUERS.contains(String.valueOf(iss))) {
+            throw new IllegalArgumentException("Invalid Google token issuer");
+        }
+
+        Object expObj = claims.get("exp");
+        if (expObj == null) {
+            throw new IllegalArgumentException("Google token missing expiry");
+        }
+        long expEpoch = Long.parseLong(String.valueOf(expObj));
+        if (expEpoch <= Instant.now().getEpochSecond()) {
+            throw new IllegalArgumentException("Google token has expired");
+        }
+
+        verifyAudience(claims.get("aud"));
+        requireVerifiedEmailAndSub(claims);
+
+        logger.info("Verified Google ID token via Google tokeninfo");
+        return claims;
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> verifyAccessTokenViaGoogle(String accessToken) {
+        // Check token audience & expiry first when a real Google Client ID is configured
+        if (hasRealClientId()) {
+            URI tokenInfoUri = UriComponentsBuilder
+                    .fromUriString("https://oauth2.googleapis.com/tokeninfo")
+                    .queryParam("access_token", accessToken)
+                    .build()
+                    .encode()
+                    .toUri();
+            ResponseEntity<Map> infoResp = restTemplate.getForEntity(tokenInfoUri, Map.class);
+            if (!infoResp.getStatusCode().is2xxSuccessful() || infoResp.getBody() == null) {
+                throw new IllegalArgumentException("Invalid Google access token");
+            }
+            Map<String, Object> tokenInfo = infoResp.getBody();
+            Object aud = tokenInfo.get("aud") != null ? tokenInfo.get("aud") : tokenInfo.get("azp");
+            verifyAudience(aud);
+        }
+
         HttpHeaders headers = new HttpHeaders();
         headers.setBearerAuth(accessToken);
         HttpEntity<Void> entity = new HttpEntity<>(headers);
@@ -96,17 +139,44 @@ public class GoogleOAuth2Service {
                 Map.class
         );
 
-        if (response.getStatusCode().is2xxSuccessful() && response.getBody() != null) {
-            @SuppressWarnings("unchecked")
-            Map<String, Object> claims = response.getBody();
-            // Verify required fields
-            if (!claims.containsKey("email") || !claims.containsKey("sub")) {
-                throw new IllegalArgumentException("Google UserInfo response is missing email or sub");
-            }
-            logger.info("Google user info fetched successfully via access token for: {}", claims.get("email"));
-            return claims;
-        } else {
-            throw new IllegalArgumentException("Google UserInfo API returned status: " + response.getStatusCode());
+        if (!response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
+            throw new IllegalArgumentException("Invalid Google access token");
         }
+        Map<String, Object> claims = response.getBody();
+        requireVerifiedEmailAndSub(claims);
+
+        logger.info("Verified Google access token via Google userinfo");
+        return claims;
+    }
+
+    private void verifyAudience(Object audObj) {
+        if (!hasRealClientId()) {
+            return;
+        }
+        if (audObj == null || !configuredClientId.trim().equals(String.valueOf(audObj).trim())) {
+            throw new IllegalArgumentException("Google token audience mismatch");
+        }
+    }
+
+    private void requireVerifiedEmailAndSub(Map<String, Object> claims) {
+        Object email = claims.get("email");
+        Object sub = claims.get("sub");
+        if (email == null || String.valueOf(email).isBlank() || sub == null || String.valueOf(sub).isBlank()) {
+            throw new IllegalArgumentException("Google token is missing required claims");
+        }
+        Object emailVerified = claims.get("email_verified");
+        boolean verified = Boolean.TRUE.equals(emailVerified)
+                || "true".equalsIgnoreCase(String.valueOf(emailVerified));
+        if (!verified) {
+            throw new IllegalArgumentException("Google email address is not verified");
+        }
+    }
+
+    private boolean hasRealClientId() {
+        if (configuredClientId == null) return false;
+        String trimmed = configuredClientId.trim();
+        return !trimmed.isEmpty()
+                && !"google-client-id".equalsIgnoreCase(trimmed)
+                && !trimmed.startsWith("YOUR_GOOGLE_CLIENT_ID");
     }
 }

@@ -38,6 +38,7 @@ public class AuthServiceImpl implements AuthService {
     private final AuthenticationManager authenticationManager;
     private final com.carbontrack.backend.repository.PasswordResetTokenRepository passwordResetTokenRepository;
     private final com.carbontrack.backend.service.EmailService emailService;
+    private final com.carbontrack.backend.service.GoogleOAuth2Service googleOAuth2Service;
 
     @Value("${carbontrack.frontend.url:https://carbontrack-navy.vercel.app}")
     private String frontendUrl;
@@ -48,7 +49,8 @@ public class AuthServiceImpl implements AuthService {
                            JwtUtil jwtUtil,
                            AuthenticationManager authenticationManager,
                            com.carbontrack.backend.repository.PasswordResetTokenRepository passwordResetTokenRepository,
-                           com.carbontrack.backend.service.EmailService emailService) {
+                           com.carbontrack.backend.service.EmailService emailService,
+                           com.carbontrack.backend.service.GoogleOAuth2Service googleOAuth2Service) {
         this.userRepository = userRepository;
         this.organisationRepository = organisationRepository;
         this.passwordEncoder = passwordEncoder;
@@ -56,6 +58,7 @@ public class AuthServiceImpl implements AuthService {
         this.authenticationManager = authenticationManager;
         this.passwordResetTokenRepository = passwordResetTokenRepository;
         this.emailService = emailService;
+        this.googleOAuth2Service = googleOAuth2Service;
     }
 
     @Override
@@ -83,6 +86,9 @@ public class AuthServiceImpl implements AuthService {
         if (request.getOrganisationId() != null) {
             Organisation org = organisationRepository.findById(request.getOrganisationId())
                     .orElseThrow(() -> new com.carbontrack.backend.exception.ResourceNotFoundException("Organisation not found"));
+            if (!org.isActive()) {
+                throw new IllegalArgumentException("Selected organisation is not active");
+            }
             user.setOrganisation(org);
             user.setStatus("PENDING_APPROVAL");
         } else {
@@ -184,41 +190,33 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public AuthResponse googleLogin(GoogleLoginRequest request) {
-        String url = "https://oauth2.googleapis.com/tokeninfo?id_token=" + request.getIdToken();
-        RestTemplate restTemplate = new RestTemplate();
         try {
-            ResponseEntity<Map> response = restTemplate.getForEntity(url, Map.class);
-            if (response.getStatusCode() != HttpStatus.OK || response.getBody() == null) {
-                throw new BadCredentialsException("Invalid Google token");
-            }
-            Map<String, Object> body = response.getBody();
-            
-            // Check for error description in body
-            if (body.containsKey("error_description")) {
-                throw new BadCredentialsException((String) body.get("error_description"));
-            }
-
+            Map<String, Object> body = googleOAuth2Service.verifyGoogleToken(request.getIdToken());
             String email = (String) body.get("email");
-            String name = (String) body.get("name");
-            
-            if (email == null) {
+            if (email == null || email.isBlank()) {
                 throw new BadCredentialsException("Email not provided by Google");
             }
-            
+
             String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
-            // Organisation selection is mandatory, so OAuth only logs in an
-            // account that completed the standard registration workflow.
+            // Organisation selection is mandatory for this endpoint; OAuth only logs in an existing account.
             User user = userRepository.findByEmailIgnoreCase(normalizedEmail)
                     .or(() -> userRepository.findByEmail(normalizedEmail))
                     .orElseThrow(() -> new BadCredentialsException(
                             "Register with an organisation before using Google sign-in"));
-            
+
+            if (user.getStatus() != null && !"ACTIVE".equalsIgnoreCase(user.getStatus())) {
+                throw new BadCredentialsException("Account is not active");
+            }
+
             String token = jwtUtil.generateToken(user, true);
             AuthResponse authResponse = new AuthResponse(token, user.getId(), user.getUsername(), user.getRole());
             authResponse.setOrganisationId(user.getOrganisation() != null ? user.getOrganisation().getId() : null);
+            authResponse.setStatus(user.getStatus());
             return authResponse;
+        } catch (BadCredentialsException e) {
+            throw e;
         } catch (Exception e) {
-            throw new BadCredentialsException("Google authentication failed: " + e.getMessage());
+            throw new BadCredentialsException("Google authentication failed");
         }
     }
 

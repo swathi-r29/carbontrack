@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ShieldCheck, Users, Activity, Database, Search, RefreshCw, Eye, Download, Flame, Car, Utensils, ShoppingBag, Building2, Pencil, Power } from 'lucide-react';
 import { Card, Badge, StatCard, Alert, Button, Input, Modal, ProgressBar } from '@/components/ui';
 import adminService from '@/services/api/adminService';
+import { buildCsvRow } from '@/utils/csv';
 import toast from 'react-hot-toast';
 
 export default function AdminPage() {
@@ -123,7 +124,7 @@ export default function AdminPage() {
         (u.totalEmissionsKg || 0).toFixed(2),
       ]);
 
-      const csvContent = [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
+      const csvContent = [buildCsvRow(headers), ...rows.map(buildCsvRow)].join('\n');
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');

@@ -11,6 +11,7 @@ import org.springframework.web.cors.CorsConfigurationSource;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class GlobalCorsFilterTest {
@@ -25,7 +26,7 @@ class GlobalCorsFilterTest {
             "/api/users/language, PUT",
             "/api/alerts/test-email, POST"
     })
-    void preflightAllowsRequiredFrontendHeaders(String path, String method) throws Exception {
+    void preflightAllowsRequiredFrontendHeadersForTrustedOrigin(String path, String method) throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest("OPTIONS", path);
         request.addHeader("Origin", "https://carbontrack-navy.vercel.app");
         request.addHeader("Access-Control-Request-Method", method);
@@ -47,12 +48,35 @@ class GlobalCorsFilterTest {
     }
 
     @Test
-    void securityConfigReusesCanonicalCorsAllowedHeaders() {
-        SecurityConfig securityConfig = new SecurityConfig(null, null);
+    void untrustedOriginIsRejectedAndNeverReflected() throws Exception {
+        MockHttpServletRequest preflight = new MockHttpServletRequest("OPTIONS", "/api/auth/login");
+        preflight.addHeader("Origin", "https://evil.example.com");
+        preflight.addHeader("Access-Control-Request-Method", "POST");
+        MockHttpServletResponse preflightResp = new MockHttpServletResponse();
+
+        filter.doFilter(preflight, preflightResp, new MockFilterChain());
+
+        assertEquals(403, preflightResp.getStatus());
+        assertNull(preflightResp.getHeader("Access-Control-Allow-Origin"));
+
+        MockHttpServletRequest post = new MockHttpServletRequest("POST", "/api/auth/login");
+        post.addHeader("Origin", "https://evil.example.com");
+        MockHttpServletResponse postResp = new MockHttpServletResponse();
+
+        filter.doFilter(post, postResp, new MockFilterChain());
+
+        assertNull(postResp.getHeader("Access-Control-Allow-Origin"));
+        assertNull(postResp.getHeader("Access-Control-Allow-Credentials"));
+    }
+
+    @Test
+    void securityConfigReusesCanonicalCorsAllowedHeadersAndOrigins() {
+        SecurityConfig securityConfig = new SecurityConfig(null, null, filter);
         CorsConfigurationSource source = securityConfig.corsConfigurationSource();
         CorsConfiguration config = source.getCorsConfiguration(new MockHttpServletRequest("OPTIONS", "/api/auth/login"));
 
         assertNotNull(config);
         assertEquals(GlobalCorsFilter.ALLOWED_HEADERS, config.getAllowedHeaders());
+        assertEquals(filter.getAllowedOriginsList(), config.getAllowedOrigins());
     }
 }

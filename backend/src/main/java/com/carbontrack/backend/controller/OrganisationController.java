@@ -76,6 +76,9 @@ public class OrganisationController {
         if (user.getOrganisation() == null || !user.getOrganisation().getId().equals(org.getId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied");
         }
+        if (!"PENDING_APPROVAL".equalsIgnoreCase(user.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "User is not pending approval");
+        }
 
         user.setStatus("ACTIVE");
         userRepository.save(user);
@@ -91,6 +94,9 @@ public class OrganisationController {
         
         if (user.getOrganisation() == null || !user.getOrganisation().getId().equals(org.getId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied");
+        }
+        if (!"PENDING_APPROVAL".equalsIgnoreCase(user.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "User is not pending approval");
         }
 
         user.setOrganisation(null);

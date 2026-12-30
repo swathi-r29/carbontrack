@@ -173,7 +173,7 @@ public class EmailService {
         );
         DeliveryResult result = dispatchEmail(toEmail, c.resetSubject(), body, html);
         if (!result.sent()) {
-            log.warn("Password reset email simulation for {}: {}", toEmail, resetLink);
+            log.warn("Password reset email delivery unavailable for recipient (provider: {})", result.provider());
         }
     }
 

@@ -25,13 +25,16 @@ public class OrganisationPortalController {
     private final ActivityLogRepository activities;
     private final GoalRepository goals;
     private final ChallengeRepository challenges;
+    private final EmissionFactorRepository emissionFactors;
     private final PasswordEncoder passwordEncoder;
 
     public OrganisationPortalController(SecurityService security, UserRepository users,
             OrganisationRepository organisations, ActivityLogRepository activities,
-            GoalRepository goals, ChallengeRepository challenges, PasswordEncoder passwordEncoder) {
+            GoalRepository goals, ChallengeRepository challenges,
+            EmissionFactorRepository emissionFactors, PasswordEncoder passwordEncoder) {
         this.security = security; this.users = users; this.organisations = organisations;
-        this.activities = activities; this.goals = goals; this.challenges = challenges; this.passwordEncoder = passwordEncoder;
+        this.activities = activities; this.goals = goals; this.challenges = challenges;
+        this.emissionFactors = emissionFactors; this.passwordEncoder = passwordEncoder;
     }
 
     @GetMapping("/overview")
@@ -112,7 +115,21 @@ public class OrganisationPortalController {
         set(body,"name",org::setName); set(body,"code",org::setCode); set(body,"organisationType",org::setOrganisationType); set(body,"industry",org::setIndustry); set(body,"address",org::setAddress);
         set(body,"contactNumber",org::setContactNumber); set(body,"officialEmail",org::setOfficialEmail);
         set(body,"city",org::setCity); set(body,"state",org::setState); set(body,"country",org::setCountry); set(body,"postalCode",org::setPostalCode);
-        set(body,"website",org::setWebsite); set(body,"logoUrl",org::setLogoUrl); set(body,"logoData",org::setLogoData);
+        set(body,"website",org::setWebsite);
+        if (body.containsKey("logoUrl")) {
+            String logoUrl = body.get("logoUrl") == null ? null : body.get("logoUrl").toString().trim();
+            if (!com.carbontrack.backend.service.FileUploadService.isSafeImageDataUri(logoUrl)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported or unsafe logo URL/format (SVG is not allowed)");
+            }
+            org.setLogoUrl(logoUrl == null || logoUrl.isBlank() ? null : logoUrl);
+        }
+        if (body.containsKey("logoData")) {
+            String logoData = body.get("logoData") == null ? null : body.get("logoData").toString().trim();
+            if (!com.carbontrack.backend.service.FileUploadService.isSafeImageDataUri(logoData)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported or unsafe logo image format (SVG is not allowed)");
+            }
+            org.setLogoData(logoData == null || logoData.isBlank() ? null : logoData);
+        }
         set(body,"preferredUnit",org::setPreferredUnit); set(body,"reportingFrequency",org::setReportingFrequency);
         if (body.get("carbonTarget") instanceof Number number) org.setCarbonTarget(number.doubleValue());
         if (body.get("reportingYear") instanceof Number number) org.setReportingYear(number.intValue());
@@ -132,7 +149,13 @@ public class OrganisationPortalController {
         });
         user.setFullName(fullName); user.setEmail(email);
         set(body,"phone",user::setPhone); set(body,"jobTitle",user::setJobTitle);
-        set(body,"avatarUrl",user::setAvatarUrl);
+        if (body.containsKey("avatarUrl")) {
+            String avatarUrl = body.get("avatarUrl") == null ? null : body.get("avatarUrl").toString().trim();
+            if (!com.carbontrack.backend.service.FileUploadService.isSafeImageDataUri(avatarUrl)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported or unsafe avatar URL/format (SVG is not allowed)");
+            }
+            user.setAvatarUrl(avatarUrl == null || avatarUrl.isBlank() ? null : avatarUrl);
+        }
         return profile(users.save(user));
     }
 
@@ -228,10 +251,27 @@ public class OrganisationPortalController {
         User employee=users.findById(employeeId).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Employee not found"));
         if(employee.getOrganisation()==null||!admin.getOrganisation().getId().equals(employee.getOrganisation().getId()))
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Employee belongs to another organisation");
-        ActivityLog log=new ActivityLog();log.setUserId(employeeId);log.setCategory(required(body,"category"));
-        log.setActivityType(required(body,"activityType"));log.setAmount(number(body,"amount"));
-        log.setUnit(required(body,"unit"));log.setCalculatedEmissions(number(body,"emission"));
-        log.setLogDate(body.get("date")==null?LocalDate.now():LocalDate.parse(body.get("date").toString()));
+        String category = required(body,"category").toLowerCase(Locale.ROOT);
+        String activityType = required(body,"activityType").toLowerCase(Locale.ROOT);
+        String unit = required(body,"unit").toLowerCase(Locale.ROOT);
+        double amount = number(body,"amount");
+        if (!Double.isFinite(amount) || amount <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Amount must be a positive number");
+        }
+        EmissionFactor factor = emissionFactors.findFirstByActivityTypeAndUnitOrderByEffectiveDateDesc(activityType, unit)
+                .or(() -> emissionFactors.findFirstByActivityTypeOrderByEffectiveDateDesc(activityType))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown emission factor for activity type: " + activityType));
+        double calculated = Math.round(amount * factor.getKgCo2ePerUnit() * 100.0) / 100.0;
+        LocalDate logDate;
+        try {
+            logDate = body.get("date")==null ? LocalDate.now() : LocalDate.parse(body.get("date").toString());
+        } catch (Exception ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid date format (expected yyyy-MM-dd)");
+        }
+        ActivityLog log=new ActivityLog();log.setUserId(employeeId);log.setCategory(category);
+        log.setActivityType(activityType);log.setAmount(amount);
+        log.setUnit(unit);log.setCalculatedEmissions(calculated);
+        log.setLogDate(logDate);
         log.setNotes(body.get("notes")==null?"":body.get("notes").toString());
         return activities.save(log);
     }
