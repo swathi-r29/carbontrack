@@ -57,68 +57,18 @@ public class GoalEvaluationService {
     @Transactional
     public void evaluateCompletedGoals() {
         log.info("Running goal evaluation and trajectory check...");
-        List<Goal> allGoals = goalRepository.findAll();
-        LocalDate today = LocalDate.now();
-
-        for (Goal g : allGoals) {
-            // Organisation goals are manually maintained by ORG_ADMIN users and
-            // aggregate organisation performance. Do not overwrite their saved
-            // progress with the administrator's personal activity total.
-            if (isOrganisationGoal(g)) continue;
-            double currentKg = computeCurrentKg(g);
-            g.setCurrentKg(currentKg);
-
-            // 1. Trajectory & threshold alerts — run FIRST (before status changes) so
-            //    goals ending today still get breach/warning alerts generated.
-            if ("ACTIVE".equals(g.getStatus()) && g.getStartDate() != null && g.getEndDate() != null
-                    && g.getStartDate().isBefore(today.plusDays(1))) {
-
-                long elapsedDays = java.time.temporal.ChronoUnit.DAYS.between(g.getStartDate(), today) + 1;
-                long totalDays   = java.time.temporal.ChronoUnit.DAYS.between(g.getStartDate(), g.getEndDate()) + 1;
-
-                if (elapsedDays > 0) {
-                    double dailyAverage  = currentKg / elapsedDays;
-                    double projectedFinal = dailyAverage * totalDays;
-                    double usagePct      = g.getTargetKg() > 0 ? (currentKg / g.getTargetKg()) * 100.0 : 0.0;
-
-                    if (currentKg > g.getTargetKg()) {
-                        // Already over the limit
-                        createAlertIfMissing(g.getUserId(), "THRESHOLD_BREACH",
-                            String.format("🚨 Threshold breached! Your emissions for '%s' are at %.2f kg CO₂e, exceeding your target of %.2f kg.",
-                                g.getTitle(), currentKg, g.getTargetKg()), currentKg);
-                    } else if (usagePct >= 80.0) {
-                        // Approaching the limit (≥80 %)
-                        createAlertIfMissing(g.getUserId(), "GOAL_WARNING",
-                            String.format("⚠️ Watch out! You've used %.1f%% of your '%s' goal (%.2f / %.2f kg CO₂e). You have %.2f kg remaining.",
-                                usagePct, g.getTitle(), currentKg, g.getTargetKg(), g.getTargetKg() - currentKg), currentKg);
-                    } else if (projectedFinal > g.getTargetKg()) {
-                        // On track to breach by end of period
-                        createAlertIfMissing(g.getUserId(), "GOAL_OFF_TRACK",
-                            String.format("📈 Goal '%s' is off-track! At your current pace you are projected to reach %.2f kg (Target: %.2f kg).",
-                                g.getTitle(), projectedFinal, g.getTargetKg()), projectedFinal);
-                    }
-                }
-            }
-
-            // 2. Evaluate completed goals (mark ACHIEVED / MISSED)
-            if ("ACTIVE".equals(g.getStatus()) && g.getEndDate() != null
-                    && (g.getEndDate().isBefore(today) || g.getEndDate().isEqual(today))) {
-                if (currentKg <= g.getTargetKg()) {
-                    g.setStatus("ACHIEVED");
-                    log.info("Goal {} achieved by user {}", g.getId(), g.getUserId());
-                    eventPublisher.publishEvent(new GoalAchievedEvent(this, g.getUserId(), g.getId()));
-                } else {
-                    g.setStatus("MISSED");
-                    log.info("Goal {} missed by user {}", g.getId(), g.getUserId());
-                }
-                goalRepository.save(g);
-            }
-        }
+        evaluateGoalsList(goalRepository.findAll());
     }
 
-    private void createAlertIfMissing(Long userId, String alertType, String message, Double triggerValue) {
-        boolean exists = alertRepository.findByUserId(userId).stream()
-                .anyMatch(a -> alertType.equals(a.getAlertType()) && message.equals(a.getMessage()));
+    private void createAlertIfMissing(Long userId, String alertType, String goalTitle, String message, Double triggerValue) {
+        java.time.LocalDateTime cutoff = java.time.LocalDateTime.now().minusHours(24);
+        String goalMarker = goalTitle != null ? "'" + goalTitle + "'" : "";
+        boolean exists = alertRepository
+                .findByUserIdAndAlertTypeAndCreatedAtAfter(userId, alertType, cutoff)
+                .stream()
+                .anyMatch(a -> goalMarker.isEmpty()
+                        ? message.equals(a.getMessage())
+                        : (a.getMessage() != null && a.getMessage().contains(goalMarker)));
         if (!exists) {
             Alert alert = new Alert();
             alert.setUserId(userId);
@@ -197,24 +147,25 @@ public class GoalEvaluationService {
                         double usagePct      = (currentKg / g.getTargetKg()) * 100.0;
 
                         if (currentKg > g.getTargetKg()) {
-                            createAlertIfMissing(g.getUserId(), "THRESHOLD_BREACH",
+                            createAlertIfMissing(g.getUserId(), "THRESHOLD_BREACH", g.getTitle(),
                                 String.format("🚨 Threshold breached! Your emissions for '%s' are at %.2f kg CO₂e, exceeding your target of %.2f kg.",
                                     g.getTitle(), currentKg, g.getTargetKg()), currentKg);
                         } else if (usagePct >= 80.0) {
-                            createAlertIfMissing(g.getUserId(), "GOAL_WARNING",
+                            createAlertIfMissing(g.getUserId(), "GOAL_WARNING", g.getTitle(),
                                 String.format("⚠️ Watch out! You've used %.1f%% of your '%s' goal (%.2f / %.2f kg CO₂e). You have %.2f kg remaining.",
                                     usagePct, g.getTitle(), currentKg, g.getTargetKg(), g.getTargetKg() - currentKg), currentKg);
                         } else if (projectedFinal > g.getTargetKg()) {
-                            createAlertIfMissing(g.getUserId(), "GOAL_OFF_TRACK",
+                            createAlertIfMissing(g.getUserId(), "GOAL_OFF_TRACK", g.getTitle(),
                                 String.format("📈 Goal '%s' is off-track! At your current pace you are projected to reach %.2f kg (Target: %.2f kg).",
                                     g.getTitle(), projectedFinal, g.getTargetKg()), projectedFinal);
                         }
                     }
                 }
 
+                // Finalize only AFTER endDate has fully passed (endDate < today).
                 if ("ACTIVE".equals(g.getStatus()) && g.getEndDate() != null
-                        && (g.getEndDate().isBefore(today) || g.getEndDate().isEqual(today))) {
-                    if (g.getTargetKg() != null && currentKg <= g.getTargetKg()) {
+                        && g.getEndDate().isBefore(today)) {
+                    if (g.getTargetKg() != null && g.getTargetKg() > 0 && currentKg <= g.getTargetKg()) {
                         g.setStatus("ACHIEVED");
                         log.info("Goal {} achieved by user {}", g.getId(), g.getUserId());
                         eventPublisher.publishEvent(new GoalAchievedEvent(this, g.getUserId(), g.getId()));

@@ -110,7 +110,7 @@ public class BadgeEventListener {
             awardBadgeIfMissing(userId, "50 kg Reduction", "Reduced CO₂e by 50 kg through completed goals.");
         }
         if (totalSaved >= 100.0) {
-            awardBadgeIfMissing(userId, "Forest Guardian", "Prevented 1 Tonne of CO\u2082e emissions through completed goals.");
+            awardBadgeIfMissing(userId, "Forest Guardian", "Prevented 100 kg of CO\u2082e emissions through completed goals.");
         }
 
         // Eco Champion: 3 or more goals achieved
@@ -133,19 +133,24 @@ public class BadgeEventListener {
 
         // 2. Fetch baseline emissions in the preceding period
         Double baselineEmissions;
-        if ("all".equalsIgnoreCase(goal.getCategory())) {
+        String cat = goal.getCategory() != null ? goal.getCategory().toLowerCase().trim() : "";
+        if ("all".equals(cat)) {
             baselineEmissions = activityLogRepository.sumEmissionsByUserAndDateRange(
                     goal.getUserId(), baselineStart, baselineEnd);
+        } else if (cat.contains("energy") || cat.contains("electric")) {
+            Double elec = activityLogRepository.sumEmissionsByUserCategoryAndDateRange(
+                    goal.getUserId(), "electricity", baselineStart, baselineEnd);
+            Double energy = activityLogRepository.sumEmissionsByUserCategoryAndDateRange(
+                    goal.getUserId(), "energy", baselineStart, baselineEnd);
+            baselineEmissions = (elec != null ? elec : 0.0) + (energy != null ? energy : 0.0);
         } else {
             baselineEmissions = activityLogRepository.sumEmissionsByUserCategoryAndDateRange(
-                    goal.getUserId(), goal.getCategory(), baselineStart, baselineEnd);
+                    goal.getUserId(), cat, baselineStart, baselineEnd);
         }
 
-        if (baselineEmissions == null || baselineEmissions == 0.0) {
-            // Fallback baseline: if targetReductionPct is present, use it.
-            // E.g., target = baseline * (1 - reduction/100) => baseline = target / (1 - reduction/100)
-            double reductionPct = goal.getTargetReductionPct() != null ? goal.getTargetReductionPct() : 20.0;
-            baselineEmissions = goal.getTargetKg() / (1.0 - (reductionPct / 100.0));
+        // Never fabricate savings when no real baseline activity exists.
+        if (baselineEmissions == null || baselineEmissions <= 0.0) {
+            return 0.0;
         }
 
         // 3. Reduction = baseline - actual emissions
@@ -178,8 +183,8 @@ public class BadgeEventListener {
 
         final Badge finalBadge = badge;
 
-        boolean alreadyHasBadge = userBadgeRepository.findAll().stream()
-                .anyMatch(ub -> ub.getUserId().equals(userId) && ub.getBadgeId().equals(finalBadge.getId()));
+        boolean alreadyHasBadge = userBadgeRepository.findByUserId(userId).stream()
+                .anyMatch(ub -> java.util.Objects.equals(ub.getBadgeId(), finalBadge.getId()));
 
         if (!alreadyHasBadge) {
             UserBadge userBadge = new UserBadge();

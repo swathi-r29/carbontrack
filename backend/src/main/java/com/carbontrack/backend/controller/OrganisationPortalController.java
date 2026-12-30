@@ -55,23 +55,47 @@ public class OrganisationPortalController {
                 .filter(log -> allUserIds.contains(log.getUserId()))
                 .sorted(Comparator.comparing(ActivityLog::getLogDate, Comparator.nullsLast(Comparator.naturalOrder())).reversed())
                 .toList();
+        LocalDate today = LocalDate.now();
+        // Build detached Goal copies so GET /overview is strictly read-only and
+        // never mutates managed JPA entities.
         List<Goal> organisationGoals = goals.findAll().stream()
                 .filter(g -> admin.getId().equals(g.getUserId()) || (g.getOrganisationManaged() != null && g.getOrganisationManaged() && allUserIds.contains(g.getUserId())))
                 .map(g -> {
                     double actualKg = logs.stream()
                             .filter(l -> matchesCategory(g.getCategory(), l.getCategory(), l.getActivityType()))
+                            .filter(l -> l.getLogDate() != null
+                                    && (g.getStartDate() == null || !l.getLogDate().isBefore(g.getStartDate()))
+                                    && (g.getEndDate() == null || !l.getLogDate().isAfter(g.getEndDate())))
                             .mapToDouble(this::emission)
                             .sum();
-                    g.setCurrentKg(round(actualKg));
                     double target = g.getTargetKg() == null ? 0 : g.getTargetKg();
-                    if (target > 0 && actualKg >= target) {
-                        g.setStatus("ACHIEVED");
+                    String derivedStatus;
+                    if (g.getEndDate() != null && g.getEndDate().isBefore(today)) {
+                        // Emission-cap goal: staying at or below target achieves the goal.
+                        derivedStatus = target > 0 && actualKg <= target ? "ACHIEVED" : "MISSED";
+                    } else if (target > 0 && actualKg > target) {
+                        derivedStatus = "EXCEEDED";
                     } else {
-                        g.setStatus("ACTIVE");
+                        derivedStatus = "ACTIVE";
                     }
-                    return g;
+                    Goal copy = new Goal();
+                    copy.setId(g.getId());
+                    copy.setUserId(g.getUserId());
+                    copy.setTitle(g.getTitle());
+                    copy.setDescription(g.getDescription());
+                    copy.setCategory(g.getCategory());
+                    copy.setPeriod(g.getPeriod());
+                    copy.setTargetKg(g.getTargetKg());
+                    copy.setCurrentKg(round(actualKg));
+                    copy.setStartDate(g.getStartDate());
+                    copy.setEndDate(g.getEndDate());
+                    copy.setStatus(derivedStatus);
+                    copy.setResponsibleDepartment(g.getResponsibleDepartment());
+                    copy.setOrganisationManaged(g.getOrganisationManaged());
+                    copy.setTargetReductionPct(g.getTargetReductionPct());
+                    copy.setPeriodDays(g.getPeriodDays());
+                    return copy;
                 }).toList();
-        LocalDate today = LocalDate.now();
         LocalDate monthStart = today.withDayOfMonth(1);
         LocalDate previousStart = monthStart.minusMonths(1);
         double total = logs.stream().mapToDouble(this::emission).sum();
@@ -301,14 +325,49 @@ public class OrganisationPortalController {
 
     @PostMapping("/goals")
     public Goal createGoal(@RequestBody Goal request) {
-        User admin=currentAdmin(); request.setId(null); request.setUserId(admin.getId());
+        User admin = currentAdmin();
+        validateOrgGoal(request);
+        request.setId(null);
+        request.setUserId(admin.getId());
         request.setOrganisationManaged(true);
-        if(request.getCurrentKg()==null)request.setCurrentKg(0d); if(request.getStatus()==null)request.setStatus("ACTIVE");
-        if(request.getStartDate()==null)request.setStartDate(LocalDate.now()); return goals.save(request);
+        request.setCurrentKg(0d);
+        request.setStatus("ACTIVE");
+        if (request.getCategory() == null || request.getCategory().isBlank()) request.setCategory("all");
+        if (request.getPeriod() == null || request.getPeriod().isBlank()) request.setPeriod("monthly");
+        if (request.getStartDate() == null) request.setStartDate(LocalDate.now());
+        if (request.getEndDate() == null) request.setEndDate(request.getStartDate().plusMonths(1).minusDays(1));
+        if (request.getEndDate().isBefore(request.getStartDate())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "End date must be on or after start date");
+        }
+        return goals.save(request);
     }
+
     @PutMapping("/goals/{id}")
-    public Goal updateGoal(@PathVariable Long id,@RequestBody Goal request) {
-        Goal goal=requireGoal(id); request.setId(goal.getId()); request.setUserId(goal.getUserId()); request.setOrganisationManaged(true); return goals.save(request);
+    public Goal updateGoal(@PathVariable Long id, @RequestBody Goal request) {
+        Goal goal = requireGoal(id);
+        validateOrgGoal(request);
+        request.setId(goal.getId());
+        request.setUserId(goal.getUserId());
+        request.setOrganisationManaged(true);
+        request.setCurrentKg(0d);
+        if (request.getCategory() == null || request.getCategory().isBlank()) request.setCategory(goal.getCategory());
+        if (request.getPeriod() == null || request.getPeriod().isBlank()) request.setPeriod(goal.getPeriod());
+        if (request.getStartDate() == null) request.setStartDate(goal.getStartDate());
+        if (request.getEndDate() == null) request.setEndDate(goal.getEndDate());
+        if (request.getStartDate() != null && request.getEndDate() != null && request.getEndDate().isBefore(request.getStartDate())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "End date must be on or after start date");
+        }
+        if (request.getStatus() == null || request.getStatus().isBlank()) request.setStatus("ACTIVE");
+        return goals.save(request);
+    }
+
+    private void validateOrgGoal(Goal request) {
+        if (request == null || request.getTitle() == null || request.getTitle().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Goal title is required");
+        }
+        if (request.getTargetKg() == null || !Double.isFinite(request.getTargetKg()) || request.getTargetKg() <= 0.0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Goal target must be greater than 0");
+        }
     }
     @DeleteMapping("/goals/{id}") public void deleteGoal(@PathVariable Long id){goals.delete(requireGoal(id));}
 

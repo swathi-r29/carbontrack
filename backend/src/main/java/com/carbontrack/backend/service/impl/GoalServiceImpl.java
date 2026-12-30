@@ -12,11 +12,21 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
 public class GoalServiceImpl implements GoalService {
+
+    private static final Set<String> VALID_CATEGORIES = Set.of(
+            "all", "transport", "electricity", "food", "shopping", "energy", "other"
+    );
+    private static final Set<String> VALID_PERIODS = Set.of(
+            "daily", "weekly", "monthly", "quarterly", "annual"
+    );
 
     private final GoalRepository         goalRepository;
     private final ActivityLogRepository  activityLogRepository;
@@ -35,17 +45,29 @@ public class GoalServiceImpl implements GoalService {
 
     /* ── helpers ─────────────────────────────────────────────────── */
 
+    private boolean matchesCategory(String goalCategory, String logCategory) {
+        if (goalCategory == null || goalCategory.isBlank() || "all".equalsIgnoreCase(goalCategory.trim())) {
+            return true;
+        }
+        String gc = goalCategory.toLowerCase(Locale.ROOT).trim();
+        String lc = logCategory == null ? "" : logCategory.toLowerCase(Locale.ROOT).trim();
+        if (gc.contains("energy") || gc.contains("electric")) {
+            return "electricity".equals(lc) || "energy".equals(lc);
+        }
+        return lc.equals(gc);
+    }
+
     /**
      * Computes the actual CO₂e already emitted within this goal's date range
      * and category — live from the activity_logs table.
      *
      * category "all" → sum ALL categories for the period.
-     * any other category → sum only that category.
+     * any other category → sum only that category (electricity + energy paired).
      */
     private double computeCurrentKg(Goal g) {
         if (g.getStartDate() == null || g.getEndDate() == null) return 0.0;
 
-        String cat = g.getCategory() != null ? g.getCategory().toLowerCase().trim() : "";
+        String cat = g.getCategory() != null ? g.getCategory().toLowerCase(Locale.ROOT).trim() : "";
 
         // If this is an organisation goal, sum across all organisation members
         if (Boolean.TRUE.equals(g.getOrganisationManaged())) {
@@ -56,7 +78,7 @@ public class GoalServiceImpl implements GoalService {
                 return activityLogRepository.findAll().stream()
                         .filter(l -> memberIds.contains(l.getUserId()))
                         .filter(l -> l.getLogDate() != null && !l.getLogDate().isBefore(g.getStartDate()) && !l.getLogDate().isAfter(g.getEndDate()))
-                        .filter(l -> "all".equals(cat) || (l.getCategory() != null && l.getCategory().equalsIgnoreCase(cat)))
+                        .filter(l -> matchesCategory(cat, l.getCategory()))
                         .mapToDouble(l -> l.getCalculatedEmissions() == null ? 0.0 : l.getCalculatedEmissions())
                         .sum();
             }
@@ -74,14 +96,27 @@ public class GoalServiceImpl implements GoalService {
             result = (val1 != null ? val1 : 0.0) + (val2 != null ? val2 : 0.0);
         } else {
             result = activityLogRepository.sumEmissionsByUserCategoryAndDateRange(
-                    g.getUserId(), g.getCategory(), g.getStartDate(), g.getEndDate());
+                    g.getUserId(), cat, g.getStartDate(), g.getEndDate());
         }
         return result != null ? result : 0.0;
     }
 
+    private String deriveStatus(Goal g, double liveCurrentKg) {
+        String persisted = g.getStatus() == null ? "ACTIVE" : g.getStatus().toUpperCase(Locale.ROOT);
+        if ("ACHIEVED".equals(persisted) || "MISSED".equals(persisted)) {
+            return persisted;
+        }
+        double target = g.getTargetKg() != null ? g.getTargetKg() : 0.0;
+        LocalDate today = LocalDate.now();
+        if (g.getEndDate() != null && g.getEndDate().isBefore(today)) {
+            return target > 0.0 && liveCurrentKg <= target ? "ACHIEVED" : "MISSED";
+        }
+        return target > 0.0 && liveCurrentKg > target ? "EXCEEDED" : "ACTIVE";
+    }
+
     private GoalResponse toResponse(Goal g) {
         double liveCurrentKg = computeCurrentKg(g);
-        String status = liveCurrentKg >= g.getTargetKg() ? "EXCEEDED" : "ACTIVE";
+        String status = deriveStatus(g, liveCurrentKg);
 
         return new GoalResponse(
                 g.getId(),
@@ -100,17 +135,41 @@ public class GoalServiceImpl implements GoalService {
         );
     }
 
+    private void validateRequest(GoalRequest req) {
+        if (req.getTargetKg() == null || !Double.isFinite(req.getTargetKg()) || req.getTargetKg() <= 0.0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Target must be a positive number");
+        }
+        if (req.getStartDate() == null || req.getEndDate() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Start date and end date are required");
+        }
+        if (req.getEndDate().isBefore(req.getStartDate())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "End date must be on or after start date");
+        }
+        String category = req.getCategory().trim().toLowerCase(Locale.ROOT);
+        if (!VALID_CATEGORIES.contains(category)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported goal category: " + req.getCategory());
+        }
+        String period = req.getPeriod().trim().toLowerCase(Locale.ROOT);
+        if (!VALID_PERIODS.contains(period)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported goal period: " + req.getPeriod());
+        }
+    }
+
     private Goal applyRequest(Goal goal, GoalRequest req, Long userId) {
+        validateRequest(req);
         goal.setUserId(userId);
-        goal.setTitle(req.getTitle());
-        goal.setDescription(req.getDescription());
-        goal.setCategory(req.getCategory());
-        goal.setPeriod(req.getPeriod());
+        goal.setTitle(req.getTitle().trim());
+        goal.setDescription(req.getDescription() != null ? req.getDescription().trim() : null);
+        goal.setCategory(req.getCategory().trim().toLowerCase(Locale.ROOT));
+        goal.setPeriod(req.getPeriod().trim().toLowerCase(Locale.ROOT));
         goal.setTargetKg(req.getTargetKg());
-        goal.setCurrentKg(0.0);  // stored value always 0 — live value computed on read
+        goal.setCurrentKg(0.0);  // stored value stays 0 — live value computed on read
         goal.setStartDate(req.getStartDate());
         goal.setEndDate(req.getEndDate());
-        goal.setStatus("ACTIVE");
+        // Keep ACTIVE when end date is today or in the future; otherwise let evaluation classify
+        if (goal.getStatus() == null || !req.getEndDate().isBefore(LocalDate.now())) {
+            goal.setStatus("ACTIVE");
+        }
         return goal;
     }
 
@@ -156,6 +215,7 @@ public class GoalServiceImpl implements GoalService {
     public GoalResponse createGoal(GoalRequest request) {
         User user = securityService.getCurrentUser();
         Goal goal = applyRequest(new Goal(), request, user.getId());
+        goal.setOrganisationManaged(false);
         return toResponse(goalRepository.save(goal));
     }
 
