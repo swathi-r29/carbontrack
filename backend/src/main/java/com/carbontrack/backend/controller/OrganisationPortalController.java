@@ -411,7 +411,8 @@ public class OrganisationPortalController {
         .entrySet().stream().map(e->{Set<Long> ids=e.getValue().stream().map(User::getId).collect(Collectors.toSet());double total=logs.stream().filter(l->ids.contains(l.getUserId())).mapToDouble(this::emission).sum();
         return Map.<String,Object>of("department",e.getKey(),"emissions",round(total),"employees",e.getValue().size());}).toList();}
     private Map<String,Object> activity(ActivityLog l,User u){Map<String,Object> row=new LinkedHashMap<>();row.put("id",l.getId());row.put("date",l.getLogDate()==null?"":l.getLogDate().toString());
-        row.put("employee",u==null?"Unknown":value(u.getFullName()));row.put("category",value(l.getCategory()));row.put("activity",value(l.getActivityType()));
+        String empName = u == null ? "Unknown" : (value(u.getFullName()).isBlank() ? value(u.getUsername()) : u.getFullName());
+        row.put("employeeId",l.getUserId());row.put("employee",empName);row.put("category",value(l.getCategory()));row.put("activity",value(l.getActivityType()));
         row.put("quantity",l.getAmount());row.put("unit",value(l.getUnit()));row.put("emission",round(emission(l)));row.put("notes",value(l.getNotes()));
         row.put("verificationStatus",value(l.getVerificationStatus()).isBlank()?"PENDING":l.getVerificationStatus());row.put("verifiedAt",l.getVerifiedAt());return row;}
     private double sum(List<ActivityLog> logs,LocalDate from,LocalDate to){return logs.stream().filter(l->l.getLogDate()!=null && !l.getLogDate().isBefore(from)&&!l.getLogDate().isAfter(to)).mapToDouble(this::emission).sum();}

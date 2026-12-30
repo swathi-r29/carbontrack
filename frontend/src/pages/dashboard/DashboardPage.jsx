@@ -23,6 +23,7 @@ import { useGoals } from '@/context/GoalContext';
 import { TYPE_MAP } from '@/constants/activities';
 import { getCommunityLeaderboard } from '@/api/leaderboardApi';
 import { getPlatformAverages, getUserPercentile } from '@/api/benchmarkingApi';
+import { buildBenchmarkSeries, computeLocalStreak, parseLocalDate as parseLocalLogDate } from '@/utils/analyticsHelpers';
 import recommendationsService from '@/services/api/recommendationsService';
 
 /* ── Chart components ─────────────────────────────────────────── */
@@ -300,11 +301,13 @@ export default function DashboardPage() {
     ).size || 1;
     const avgEmissions = totalAll / distinctDays;
 
+    const trendDir = (curr, prev) => (curr > prev ? 'up' : curr < prev ? 'down' : 'neutral');
+
     return {
-      today: { value: todayEmissions, trend: todayEmissions >= yesterdayEmissions ? 'up' : 'down', delta: todayEmissions - yesterdayEmissions, deltaLabel: t('dashboardPage.vsYesterday', { defaultValue: 'vs yesterday' }) },
-      weekly: { value: weeklyEmissions, trend: weeklyEmissions >= prevWeeklyEmissions ? 'up' : 'down', delta: weeklyEmissions - prevWeeklyEmissions, deltaLabel: t('dashboardPage.vsLastWeek', { defaultValue: 'vs last week' }) },
-      monthly: { value: monthlyEmissions, trend: monthlyEmissions >= prevMonthlyEmissions ? 'up' : 'down', delta: monthlyEmissions - prevMonthlyEmissions, deltaLabel: t('dashboardPage.vsLastMonth', { defaultValue: 'vs last month' }) },
-      avgPerDay: { value: avgEmissions, trend: avgEmissions > 20 ? 'up' : 'down', delta: avgEmissions - 20, deltaLabel: t('dashboardPage.vsTarget', { defaultValue: 'vs target' }) },
+      today: { value: todayEmissions, trend: trendDir(todayEmissions, yesterdayEmissions), delta: todayEmissions - yesterdayEmissions, deltaLabel: t('dashboardPage.vsYesterday', { defaultValue: 'vs yesterday' }) },
+      weekly: { value: weeklyEmissions, trend: trendDir(weeklyEmissions, prevWeeklyEmissions), delta: weeklyEmissions - prevWeeklyEmissions, deltaLabel: t('dashboardPage.vsLastWeek', { defaultValue: 'vs last week' }) },
+      monthly: { value: monthlyEmissions, trend: trendDir(monthlyEmissions, prevMonthlyEmissions), delta: monthlyEmissions - prevMonthlyEmissions, deltaLabel: t('dashboardPage.vsLastMonth', { defaultValue: 'vs last month' }) },
+      avgPerDay: { value: avgEmissions, trend: avgEmissions > 20 ? 'up' : avgEmissions < 20 ? 'down' : 'neutral', delta: avgEmissions - 20, deltaLabel: t('dashboardPage.vsTarget', { defaultValue: 'vs target' }) },
     };
   }, [logs, t]);
 
@@ -385,6 +388,7 @@ export default function DashboardPage() {
         currentWeek: 0,
         previousWeek: parseFloat(prevDayEmissions.toFixed(2)),
         transport: 0,
+        electricity: 0,
         energy: 0,
         food: 0,
         shopping: 0,
@@ -408,14 +412,12 @@ export default function DashboardPage() {
     return days7;
   }, [logs]);
 
-  // Calculate real Monthly Comparison (last 6 months vs target)
+  // Calculate real Monthly Comparison (last 6 months vs user monthly goal or 150 kg default)
   const monthlyCompData = useMemo(() => {
-    const parseDate = (log) => {
-      const d = log.logDate ?? log.date;
-      if (!d) return null;
-      if (Array.isArray(d)) return new Date(d[0], d[1] - 1, d[2]);
-      return new Date(d);
-    };
+    const monthlyGoal = (goals || []).find(
+      (g) => String(g.period || '').toLowerCase() === 'monthly' && Number(g.target) > 0
+    );
+    const targetVal = monthlyGoal ? Number(monthlyGoal.target) : 150;
 
     const monthlyComp = [];
     const now = new Date();
@@ -424,13 +426,12 @@ export default function DashboardPage() {
       const mStart = new Date(d.getFullYear(), d.getMonth(), 1);
       const mEnd = new Date(d.getFullYear(), d.getMonth() + 1, 0, 23, 59, 59);
 
-      const mLogs = logs.filter((l) => {
-        const ld = parseDate(l);
+      const mLogs = (logs || []).filter((l) => {
+        const ld = parseLocalLogDate(l);
         return ld && ld >= mStart && ld <= mEnd;
       });
 
       const sum = mLogs.reduce((s, l) => s + (l.calculatedEmissions ?? 0), 0);
-      const targetVal = 150; // default target baseline
 
       monthlyComp.push({
         month: d.toLocaleString('default', { month: 'short' }),
@@ -439,7 +440,7 @@ export default function DashboardPage() {
       });
     }
     return monthlyComp;
-  }, [logs]);
+  }, [logs, goals]);
 
   // Calculate Category Pie Data (current month or recent activities)
   const categoryData = useMemo(() => {
@@ -521,67 +522,18 @@ export default function DashboardPage() {
 
   // Calculate Benchmark Comparison Data (this month vs platform averages)
   const benchmarkData = useMemo(() => {
-    const categories = ['transport', 'energy', 'food', 'shopping', 'waste', 'other'];
     const labels = {
       transport: t('activitiesPage.catTransport', { defaultValue: 'Transport' }),
       electricity: t('activitiesPage.catElectricity', { defaultValue: 'Electricity' }),
       energy: t('activitiesPage.catEnergy', { defaultValue: 'Home Energy' }),
       food: t('activitiesPage.catFood', { defaultValue: 'Food' }),
       shopping: t('activitiesPage.catShopping', { defaultValue: 'Shopping' }),
-      waste: t('activitiesPage.catWaste', { defaultValue: 'Waste' }),
       other: t('activitiesPage.catOther', { defaultValue: 'Other' }),
     };
-    const now = new Date();
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-
-    const userCatMap = {};
-    (logs || []).forEach((log) => {
-      if (new Date(log.logDate) >= startOfMonth) {
-        const cat = (log.category || 'other').toLowerCase();
-        userCatMap[cat] = (userCatMap[cat] || 0) + (log.emissions || 0);
-      }
-    });
-
-    const platformCatMap = {};
-    (platformAverages || []).forEach((item) => {
-      const cat = (item.category || 'other').toLowerCase();
-      platformCatMap[cat] = item.averageEmissions || 0;
-    });
-
-    return categories.map((cat) => ({
-      category: labels[cat] || cat,
-      userVal: parseFloat((userCatMap[cat] || 0).toFixed(2)),
-      avgVal: parseFloat((platformCatMap[cat] || 0).toFixed(2)),
-    }));
+    return buildBenchmarkSeries(logs, platformAverages, labels);
   }, [logs, platformAverages, t]);
 
-  const computedStreak = useMemo(() => {
-    if (!logs || !logs.length) return 0;
-    const dates = Array.from(new Set(logs.map(l => l.logDate ? l.logDate.slice(0, 10) : ''))).filter(Boolean).sort().reverse();
-    if (!dates.length) return 0;
-
-    const today = new Date().toISOString().slice(0, 10);
-    const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-
-    const latest = dates[0];
-    if (latest !== today && latest !== yesterday) {
-      return 0;
-    }
-
-    let streak = 0;
-    let checkDate = new Date(latest);
-
-    for (let i = 0; i < dates.length; i++) {
-      const expected = checkDate.toISOString().slice(0, 10);
-      if (dates.includes(expected)) {
-        streak++;
-        checkDate.setDate(checkDate.getDate() - 1);
-      } else {
-        break;
-      }
-    }
-    return streak;
-  }, [logs]);
+  const computedStreak = useMemo(() => computeLocalStreak(logs), [logs]);
 
   const globalLoading = logsLoading || leaderboardLoading || goalsLoading || recsLoading;
 

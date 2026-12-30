@@ -5,6 +5,7 @@ import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Line, Line
 import { AlertCircle, Leaf } from 'lucide-react';
 import EcoLottie from '@/components/organisation/EcoLottie';
 import { formatMonthLabel, formatUserName } from '@/utils/formatters';
+import { aggregateByKey, getEmissionValue } from '@/utils/analyticsHelpers';
 
 const FILTER_KEY='carbontrack.organisation.analytics.filters';
 const EMPTY_ANALYTICS_DATA={};
@@ -138,13 +139,16 @@ export default function OrganisationAnalyticsPage({ data = {}, loading = false, 
 
   const filtered = useMemo(() => {
     const employeeDepartments = new Map(employees.map((row) => [row.name, row.department])),
+      employeeDepartmentsById = new Map(employees.map((row) => [row.id, row.department])),
       start = startFor(range),
       now = new Date();
     return logs.filter((row) => {
       const date = new Date(`${row.date}T00:00:00`);
+      const dept = (row.employeeId != null ? employeeDepartmentsById.get(row.employeeId) : undefined)
+        ?? employeeDepartments.get(row.employee);
       return (
         (range === 'all' || (!Number.isNaN(date.getTime()) && date >= start && date <= now)) &&
-        (!department || employeeDepartments.get(row.employee) === department) &&
+        (!department || dept === department) &&
         (!category || row.category === category)
       );
     });
@@ -152,6 +156,7 @@ export default function OrganisationAnalyticsPage({ data = {}, loading = false, 
 
   const result = useMemo(() => {
     const employeeDepartments = new Map(employees.map((row) => [row.name, row.department])),
+      employeeDepartmentsById = new Map(employees.map((row) => [row.id, row.department])),
       ordered = [...filtered].sort((a, b) => String(a.date).localeCompare(String(b.date)));
 
     const monthWindow = [];
@@ -162,20 +167,12 @@ export default function OrganisationAnalyticsPage({ data = {}, loading = false, 
       const period = formatMonthLabel(d.toLocaleString('en', { month: 'short', year: '2-digit' }), i18n.language);
       monthWindow.push({ key, period });
     }
-    const emissions = (key, name) =>
-      [
-        ...ordered.reduce((map, row) => {
-          const k = key(row);
-          if (!k) return map;
-          map.set(k, (map.get(k) || 0) + Number(row.emissions || 0));
-          return map;
-        }, new Map()),
-      ].map(([label, value]) => ({ [name]: label, emissions: Number(value.toFixed(2)) }));
+    const emissions = (key, name) => aggregateByKey(ordered, key, name);
 
     // 6-month continuous emission trend
     const emissionMap = ordered.reduce((map, row) => {
       const key = monthKey(row);
-      if (key) map.set(key, (map.get(key) || 0) + Number(row.emission || 0));
+      if (key) map.set(key, (map.get(key) || 0) + getEmissionValue(row));
       return map;
     }, new Map());
 
@@ -188,7 +185,12 @@ export default function OrganisationAnalyticsPage({ data = {}, loading = false, 
       ...row,
       displayName: t(`categories.${row.category}`, { defaultValue: row.category }),
     })),
-      departmentRows = emissions((row) => employeeDepartments.get(row.employee) || 'Unassigned', 'department').map((row) => ({
+      departmentRows = emissions(
+        (row) => (row.employeeId != null ? employeeDepartmentsById.get(row.employeeId) : undefined)
+          ?? employeeDepartments.get(row.employee)
+          ?? 'Unassigned',
+        'department'
+      ).map((row) => ({
         ...row,
         displayName: t(`departments.${row.department}`, { defaultValue: row.department }),
       }));
@@ -246,7 +248,7 @@ export default function OrganisationAnalyticsPage({ data = {}, loading = false, 
       return { period, rate };
     });
 
-    const total = filtered.reduce((sum, row) => sum + Number(row.emission || 0), 0);
+    const total = filtered.reduce((sum, row) => sum + getEmissionValue(row), 0);
     return {
       trend,
       categoryRows,
@@ -260,7 +262,7 @@ export default function OrganisationAnalyticsPage({ data = {}, loading = false, 
       eligible: eligible.length,
       participationRate: eligible.length ? Number(((participants.size * 100) / eligible.length).toFixed(1)) : null,
     };
-  }, [employees, filtered, goals, department, range]);
+  }, [employees, filtered, goals, department, range, t, i18n.language]);
 
   if (loading) return <Loading />;
   if (error) {

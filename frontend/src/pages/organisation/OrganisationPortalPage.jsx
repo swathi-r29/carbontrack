@@ -448,7 +448,15 @@ function EmployeePerformanceSection({data,loading}){
                     <td className="px-2.5 py-1.5"><span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">{activity.category ? t(`categories.${activity.category.toLowerCase()}`, { defaultValue: activity.category }) : t('orgDash.general', 'General')}</span></td>
                     <td className="px-2.5 py-1.5 font-semibold text-slate-800 dark:text-slate-200">{Number.isFinite(Number(activity.emission))?`${Number(activity.emission).toLocaleString()} kg CO₂e`:'—'}</td>
                     <td className="px-2.5 py-1.5 text-slate-500 text-[11px]">{activity.date?new Date(`${activity.date}T00:00:00`).toLocaleDateString():'—'}</td>
-                    <td className="px-2.5 py-1.5"><span className="rounded-full bg-blue-50 px-1.5 py-0.5 text-[9px] font-bold text-blue-700 dark:bg-blue-950/40 dark:text-blue-300">{activity.status ? t(`common.status.${activity.status.toLowerCase()}`, { defaultValue: activity.status }) : t('common.status.verified', 'VERIFIED')}</span></td>
+                    <td className="px-2.5 py-1.5">{(() => {
+                      const rawStatus = String(activity.verificationStatus || activity.status || 'PENDING').toUpperCase();
+                      const style = rawStatus === 'VERIFIED'
+                        ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
+                        : rawStatus === 'REJECTED'
+                          ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-300'
+                          : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300';
+                      return <span className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold ${style}`}>{t(`common.status.${rawStatus.toLowerCase()}`, { defaultValue: rawStatus })}</span>;
+                    })()}</td>
                   </tr>
                 ))}
               </tbody>

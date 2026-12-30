@@ -20,8 +20,10 @@ const CAT_KEY_MAP = {
 
 function GoalItem({ goal }) {
   const { t, i18n } = useTranslation();
-  const pct     = Math.min(100, (goal.current / goal.target) * 100);
-  const isOver  = goal.current >= goal.target;
+  const targetVal = Number(goal.target) || 0;
+  const currentVal = Number(goal.current) || 0;
+  const pct     = targetVal > 0 ? Math.min(100, Math.max(0, (currentVal / targetVal) * 100)) : 0;
+  const isOver  = targetVal > 0 && currentVal >= targetVal;
   const isWarn  = pct >= 80 && !isOver;
   const color   = isOver ? 'red' : isWarn ? 'yellow' : 'green';
   const variant = isOver ? 'red' : isWarn ? 'yellow' : 'green';

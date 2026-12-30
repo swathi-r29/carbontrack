@@ -91,7 +91,7 @@ export default function RecentActivities({ activities, isLoading }) {
     <Card>
       <Card.Header
         title={t('dashboard.recentActivities')}
-        subtitle={`${activities.length} ${t('community.members')}`}
+        subtitle={`${activities.length} ${t('activitiesPage.entries', { defaultValue: 'activities' })}`}
         icon={Clock}
         className="mb-3"
         action={
