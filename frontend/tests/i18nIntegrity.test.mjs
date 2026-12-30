@@ -122,6 +122,22 @@ test('i18n.js retains previously shadowed keys and matches EmailLocalizer langua
   assert.match(i18nSource, /returnNull:\s*false/);
   assert.match(i18nSource, /applyDocumentLanguage\(/);
 
+  // Check ta and hi have 0 missing keys compared to en.
+  const flatKeys = (obj, prefix = '', out = new Set()) => {
+    for (const [k, v] of Object.entries(obj)) {
+      const nk = prefix ? `${prefix}.${k}` : k;
+      if (v && typeof v === 'object' && !Array.isArray(v)) flatKeys(v, nk, out);
+      else out.add(nk);
+    }
+    return out;
+  };
+  const enKeys = flatKeys(resources.en.translation);
+  for (const fullLang of ['ta', 'hi']) {
+    const langKeys = flatKeys(resources[fullLang].translation);
+    const missing = [...enKeys].filter((k) => !langKeys.has(k));
+    assert.deepEqual(missing, [], `Expected 0 missing keys for ${fullLang}, found: ${missing.join(', ')}`);
+  }
+
   // Check backend EmailLocalizer supports the exact same 9 language codes.
   const emailLocalizer = fs.readFileSync(
     path.join(repoRoot, 'backend', 'src', 'main', 'java', 'com', 'carbontrack', 'backend', 'service', 'EmailLocalizer.java'),
