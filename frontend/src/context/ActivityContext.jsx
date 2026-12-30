@@ -8,13 +8,14 @@
  *   isLoading       — boolean
  *   fetchLogs()     — async () => void
  *   addLog()        — async (data) => ActivityLog
- *   deleteLog()     — (id) => void
+ *   updateLog()     — async (id, data) => ActivityLog
+ *   deleteLog()     — async (id) => void
  *   totalEmissions  — number  (sum of calculatedEmissions)
  */
 
 import { useState, useCallback, useMemo, useContext, useEffect, useRef } from 'react';
 import toast from 'react-hot-toast';
-import { getActivityLogs, createActivityLog } from '@/api';
+import { getActivityLogs, createActivityLog, updateActivityLog, deleteActivityLog } from '@/api';
 import { formatError } from '@/utils/errorHandler';
 import ActivityContext from './activityContextValue';
 import { useAuth } from '@/context/AuthContext';
@@ -39,7 +40,12 @@ export function ActivityProvider({ children }) {
   const [logs,      setLogs]      = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const requestVersion = useRef(0);
+  const logsLengthRef = useRef(0);
   const { isLoggedIn, user } = useAuth();
+
+  useEffect(() => {
+    logsLengthRef.current = logs.length;
+  }, [logs.length]);
 
   /* ── fetch ─────────────────────────────────────────────────── */
   const fetchLogs = useCallback(async () => {
@@ -76,7 +82,7 @@ export function ActivityProvider({ children }) {
       const newLog = normalizeLog(rawLog);
       // Prepend normalized server response immediately (no redundant refetch storm)
       setLogs((prev) => [newLog, ...prev]);
-      window.dispatchEvent(new CustomEvent('activity-created', { detail: { newLog, logCount: logs.length + 1 } }));
+      window.dispatchEvent(new CustomEvent('activity-created', { detail: { newLog, logCount: logsLengthRef.current + 1 } }));
       // Refresh goals, challenges, and alerts once after post-commit listeners finish
       setTimeout(() => window.dispatchEvent(new Event('activity-logged')), 600);
       return newLog;
@@ -86,10 +92,31 @@ export function ActivityProvider({ children }) {
     }
   }, []);
 
+  /* ── update ────────────────────────────────────────────────── */
+  const updateLog = useCallback(async (id, logData) => {
+    try {
+      const rawLog = await updateActivityLog(id, logData);
+      const updated = normalizeLog(rawLog);
+      setLogs((prev) => prev.map((l) => (l.id === id ? updated : l)));
+      setTimeout(() => window.dispatchEvent(new Event('activity-logged')), 300);
+      return updated;
+    } catch (err) {
+      toast.error(formatError(err, 'Failed to update activity'));
+      throw err;
+    }
+  }, []);
+
   /* ── delete ────────────────────────────────────────────────── */
-  const deleteLog = useCallback((id) => {
-    setLogs((prev) => prev.filter((l) => l.id !== id));
-    toast.success('Activity deleted');
+  const deleteLog = useCallback(async (id) => {
+    try {
+      await deleteActivityLog(id);
+      setLogs((prev) => prev.filter((l) => l.id !== id));
+      setTimeout(() => window.dispatchEvent(new Event('activity-logged')), 300);
+      toast.success('Activity deleted');
+    } catch (err) {
+      toast.error(formatError(err, 'Failed to delete activity'));
+      throw err;
+    }
   }, []);
 
   /* ── derived ───────────────────────────────────────────────── */
@@ -103,9 +130,10 @@ export function ActivityProvider({ children }) {
     isLoading,
     fetchLogs,
     addLog,
+    updateLog,
     deleteLog,
     totalEmissions,
-  }), [logs, isLoading, fetchLogs, addLog, deleteLog, totalEmissions]);
+  }), [logs, isLoading, fetchLogs, addLog, updateLog, deleteLog, totalEmissions]);
 
   return (
     <ActivityContext.Provider value={value}>

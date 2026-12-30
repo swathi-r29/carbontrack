@@ -88,6 +88,35 @@ export async function createActivityLog(logData) {
 }
 
 /**
+ * Update an existing activity log entry owned by the authenticated user.
+ * @param {number} id
+ * @param {object} logData
+ * @returns {Promise<ActivityLog>}
+ */
+export async function updateActivityLog(id, logData) {
+  const qty = parseFloat(logData.amount ?? logData.quantity ?? 0);
+  const payload = {
+    category: (logData.category || '').toLowerCase().trim(),
+    activityType: (logData.activityType || '').toLowerCase().trim(),
+    quantity: qty,
+    unit: (logData.unit || 'items').trim(),
+    logDate: logData.logDate,
+    notes: logData.notes ?? '',
+  };
+  const response = await axiosInstance.put(`/activity-logs/${id}`, payload);
+  return normalizeLog(response.data);
+}
+
+/**
+ * Permanently delete an activity log entry owned by the authenticated user.
+ * @param {number} id
+ * @returns {Promise<void>}
+ */
+export async function deleteActivityLog(id) {
+  await axiosInstance.delete(`/activity-logs/${id}`);
+}
+
+/**
  * @typedef {{
  *   id: number,
  *   userId: number,

@@ -7,5 +7,9 @@ import java.util.List;
 public interface ActivityLoggingService {
     ActivityLog logActivity(ActivityLogRequest request);
 
+    ActivityLog updateActivity(Long id, ActivityLogRequest request);
+
+    void deleteActivity(Long id);
+
     List<ActivityLog> getLogsForCurrentUser();
 }

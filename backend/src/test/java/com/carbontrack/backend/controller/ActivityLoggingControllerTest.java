@@ -16,8 +16,14 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalDate;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(ActivityLoggingController.class)
@@ -137,5 +143,60 @@ class ActivityLoggingControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    @WithMockUser
+    void whenUpdateValidActivity_thenReturns200() throws Exception {
+        ActivityLogRequest request = new ActivityLogRequest("transport", "bus", 12.0, "km", LocalDate.now());
+        com.carbontrack.backend.entity.ActivityLog updated = new com.carbontrack.backend.entity.ActivityLog();
+        updated.setId(10L);
+        updated.setCalculatedEmissions(1.068);
+        when(activityLoggingService.updateActivity(eq(10L), any(ActivityLogRequest.class))).thenReturn(updated);
+
+        mockMvc.perform(put("/api/activity-logs/10")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @WithMockUser
+    void whenUpdateOrDeleteForbidden_thenReturns403() throws Exception {
+        ActivityLogRequest request = new ActivityLogRequest("transport", "bus", 12.0, "km", LocalDate.now());
+        when(activityLoggingService.updateActivity(eq(10L), any(ActivityLogRequest.class)))
+                .thenThrow(new org.springframework.security.access.AccessDeniedException("Access denied"));
+        doThrow(new org.springframework.security.access.AccessDeniedException("Access denied"))
+                .when(activityLoggingService).deleteActivity(10L);
+
+        mockMvc.perform(put("/api/activity-logs/10")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(delete("/api/activity-logs/10")
+                .with(csrf()))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser
+    void whenDeleteOwnedActivity_thenReturns204() throws Exception {
+        mockMvc.perform(delete("/api/activity-logs/10")
+                .with(csrf()))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    @WithMockUser
+    void whenDeleteMissingActivity_thenReturns404() throws Exception {
+        doThrow(new com.carbontrack.backend.exception.ResourceNotFoundException("Activity log not found"))
+                .when(activityLoggingService).deleteActivity(999L);
+
+        mockMvc.perform(delete("/api/activity-logs/999")
+                .with(csrf()))
+                .andExpect(status().isNotFound());
     }
 }

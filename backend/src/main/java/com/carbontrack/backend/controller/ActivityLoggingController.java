@@ -34,6 +34,17 @@ public class ActivityLoggingController {
         return ResponseEntity.ok(activityLoggingService.logActivity(request));
     }
 
+    @PutMapping("/{id}")
+    public ResponseEntity<ActivityLog> updateLog(@PathVariable Long id, @Valid @RequestBody ActivityLogRequest request) {
+        return ResponseEntity.ok(activityLoggingService.updateActivity(id, request));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteLog(@PathVariable Long id) {
+        activityLoggingService.deleteActivity(id);
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/transport")
     public ResponseEntity<ActivityLog> createTransportLog(@Valid @RequestBody TransportLogRequest request) {
         String unit = (request.getUnit() != null && !request.getUnit().isBlank())

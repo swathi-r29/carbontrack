@@ -23,7 +23,7 @@ import toast from 'react-hot-toast';
 import { motion } from 'framer-motion';
 import { DotLottieReact } from '@lottiefiles/dotlottie-react';
 import {
-  Plus, Search, Filter, Trash2, Leaf,
+  Plus, Search, Filter, Trash2, Pencil, Leaf,
   ChevronDown, X, SlidersHorizontal,
   CalendarDays, FileText, Zap, Camera, UploadCloud, Sparkles, Loader2, CheckCircle2,
 } from 'lucide-react';
@@ -560,9 +560,9 @@ function ReceiptScanModal({ isOpen, onClose, onScanComplete }) {
 /* ═══════════════════════════════════════════════════════════════
    Log Activity Form
    ═══════════════════════════════════════════════════════════════ */
-function LogActivityForm({ onSaved, onCancel, defaultCategory, streak = 0, scannedData = null }) {
+function LogActivityForm({ onSaved, onCancel, defaultCategory, streak = 0, scannedData = null, editingLog = null }) {
   const { t } = useTranslation();
-  const [activeTab, setActiveTab] = useState(defaultCategory ?? CAT_TABS[0].key);
+  const [activeTab, setActiveTab] = useState(editingLog?.category ?? defaultCategory ?? CAT_TABS[0].key);
   const [emissionFactors, setEmissionFactors] = useState([]);
   const [isFactorLoading, setIsFactorLoading] = useState(true);
 
@@ -611,20 +611,23 @@ function LogActivityForm({ onSaved, onCancel, defaultCategory, streak = 0, scann
     };
   }, []);
 
-  /* Handle pre-filling form from OCR scan result */
+  /* Handle pre-filling form from OCR scan result or editing an existing log */
   useEffect(() => {
-    if (scannedData) {
-      if (scannedData.category) {
-        setActiveTab(scannedData.category);
-        setValue('category', scannedData.category, { shouldValidate: true });
+    const prefill = editingLog ?? scannedData;
+    if (prefill) {
+      if (prefill.category) {
+        setActiveTab(prefill.category);
+        setValue('category', prefill.category, { shouldValidate: true });
       }
-      if (scannedData.activityType) setValue('activityType', scannedData.activityType, { shouldValidate: true });
-      if (scannedData.amount) setValue('amount', String(scannedData.amount), { shouldValidate: true });
-      if (scannedData.unit) setValue('unit', scannedData.unit, { shouldValidate: true });
-      if (scannedData.logDate) setValue('logDate', scannedData.logDate, { shouldValidate: true });
-      if (scannedData.notes) setValue('notes', scannedData.notes, { shouldValidate: true });
+      if (prefill.activityType) setValue('activityType', prefill.activityType, { shouldValidate: true });
+      if (prefill.amount !== undefined && prefill.amount !== null && prefill.amount !== '') {
+        setValue('amount', String(prefill.amount), { shouldValidate: true });
+      }
+      if (prefill.unit) setValue('unit', prefill.unit, { shouldValidate: true });
+      if (prefill.logDate) setValue('logDate', prefill.logDate, { shouldValidate: true });
+      setValue('notes', prefill.notes ?? '', { shouldValidate: false });
     }
-  }, [scannedData, setValue]);
+  }, [editingLog, scannedData, setValue]);
 
   /* switch tab → update category field, reset type/unit */
   const handleTabSwitch = useCallback((key) => {
@@ -803,11 +806,10 @@ function LogActivityForm({ onSaved, onCancel, defaultCategory, streak = 0, scann
                 variant="primary"
                 size="md"
                 isLoading={isSubmitting}
-                onClick={handleSubmit(onSubmit, onInvalid)}
-                leftIcon={<Plus className="h-4 w-4" />}
+                leftIcon={editingLog ? <Pencil className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
                 className="flex-1 sm:flex-none"
               >
-                {isSubmitting ? 'Saving…' : 'Save Activity'}
+                {isSubmitting ? 'Saving…' : (editingLog ? 'Update Activity' : 'Save Activity')}
               </Button>
               {onCancel && (
                 <Button type="button" variant="ghost" size="md" onClick={onCancel}>
@@ -900,18 +902,34 @@ function LogActivityForm({ onSaved, onCancel, defaultCategory, streak = 0, scann
 /* ═══════════════════════════════════════════════════════════════
    Delete confirmation row action
    ═══════════════════════════════════════════════════════════════ */
-function DeleteCell({ log, onDelete }) {
+function RowActionsCell({ log, onEdit, onDelete }) {
   const [confirm, setConfirm] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const handleConfirm = async () => {
+    setDeleting(true);
+    try {
+      await onDelete(log.id);
+      setConfirm(false);
+    } catch {
+      setConfirm(false);
+    } finally {
+      setDeleting(false);
+    }
+  };
   if (confirm) {
     return (
       <div className="flex items-center gap-2">
         <button
-          className="text-xs text-red-600 dark:text-red-400 font-medium hover:underline cursor-pointer"
-          onClick={() => onDelete(log.id)}
+          type="button"
+          disabled={deleting}
+          className="text-xs text-red-600 dark:text-red-400 font-medium hover:underline cursor-pointer disabled:opacity-50"
+          onClick={handleConfirm}
         >
-          Confirm
+          {deleting ? 'Deleting…' : 'Confirm'}
         </button>
         <button
+          type="button"
+          disabled={deleting}
           className="text-xs text-slate-400 hover:underline cursor-pointer"
           onClick={() => setConfirm(false)}
         >
@@ -921,14 +939,24 @@ function DeleteCell({ log, onDelete }) {
     );
   }
   return (
-    <button
-      type="button"
-      onClick={() => setConfirm(true)}
-      className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20 dark:hover:text-red-400 transition-colors cursor-pointer"
-      aria-label="Delete activity"
-    >
-      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-    </button>
+    <div className="flex items-center justify-end gap-1">
+      <button
+        type="button"
+        onClick={() => onEdit(log)}
+        className="rounded-lg p-1.5 text-slate-400 hover:bg-green-50 hover:text-green-700 dark:hover:bg-green-900/20 dark:hover:text-green-400 transition-colors cursor-pointer"
+        aria-label="Edit activity"
+      >
+        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        onClick={() => setConfirm(true)}
+        className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20 dark:hover:text-red-400 transition-colors cursor-pointer"
+        aria-label="Delete activity"
+      >
+        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+      </button>
+    </div>
   );
 }
 
@@ -996,7 +1024,7 @@ function formatActivityLabel(v, row, t) {
 
 export default function ActivitiesPage() {
   const { t } = useTranslation();
-  const { logs, isLoading, fetchLogs, addLog, deleteLog, totalEmissions } = useActivity();
+  const { logs, isLoading, fetchLogs, addLog, updateLog, deleteLog, totalEmissions } = useActivity();
   const [formOpen,   setFormOpen]   = useState(false);
   const [search,     setSearch]     = useState('');
   const [catFilter,  setCatFilter]  = useState('');
@@ -1006,6 +1034,7 @@ export default function ActivitiesPage() {
   const [defaultCat, setDefaultCat] = useState(null);
   const [scanModalOpen, setScanModalOpen] = useState(false);
   const [scannedData, setScannedData] = useState(null);
+  const [editingLog, setEditingLog] = useState(null);
 
   const handleScanComplete = async (data, isBatchMode = false) => {
     const todayStr = new Date().toISOString().split('T')[0];
@@ -1162,21 +1191,42 @@ export default function ActivitiesPage() {
 
   /* ── save handler ──────────────────────────────────────────── */
   const handleSave = async (data) => {
-    await addLog(data);
-    await fetchLogs();
-    setCatFilter(null);
+    if (editingLog) {
+      const updated = await updateLog(editingLog.id, data);
+      toast.success(
+        <div>
+          <p className="font-semibold">Activity updated!</p>
+          <p className="text-xs text-slate-500 mt-0.5">
+            {formatEmission(updated.calculatedEmissions)} CO₂e recalculated
+          </p>
+        </div>
+      );
+      setEditingLog(null);
+      setFormOpen(false);
+      return;
+    }
+    const saved = await addLog(data);
+    setCatFilter('');
     setDateFrom('');
     setDateTo('');
     toast.success(
       <div>
         <p className="font-semibold">Activity logged! 🌱</p>
         <p className="text-xs text-slate-500 mt-0.5">
-          {formatEmission(data.calculatedEmissions)} CO₂e added
+          {formatEmission(saved.calculatedEmissions)} CO₂e added
         </p>
       </div>
     );
     setFormOpen(false);
   };
+
+  const handleEdit = useCallback((log) => {
+    setScannedData(null);
+    setDefaultCat(log.category);
+    setEditingLog(log);
+    setFormOpen(true);
+    setTimeout(() => document.getElementById('activity-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+  }, []);
 
   /* ── columns with delete action ────────────────────────────── */
   const tableColumns = useMemo(() => [
@@ -1243,10 +1293,10 @@ export default function ActivitiesPage() {
       ),
     },
     {
-      key: '_delete', header: '', align: 'right',
-      render: (_, row) => <DeleteCell log={row} onDelete={deleteLog} />,
+      key: '_actions', header: '', align: 'right',
+      render: (_, row) => <RowActionsCell log={row} onEdit={handleEdit} onDelete={deleteLog} />,
     },
-  ], [deleteLog, t]);
+  ], [handleEdit, deleteLog, t]);
 
   const activeFilterCount = [catFilter, dateFrom, dateTo].filter(Boolean).length;
 
@@ -1297,7 +1347,7 @@ export default function ActivitiesPage() {
           <Button
             variant="primary"
             leftIcon={<Plus className="h-4 w-4" />}
-            onClick={() => { setDefaultCat(null); setScannedData(null); setFormOpen((o) => !o); }}
+            onClick={() => { setDefaultCat(null); setScannedData(null); setEditingLog(null); setFormOpen((o) => !o); }}
           >
             {formOpen ? t('activitiesPage.closeForm') : t('activitiesPage.logActivity')}
           </Button>
@@ -1342,13 +1392,13 @@ export default function ActivitiesPage() {
       {formOpen && (
         <Card id="activity-form" className="border-green-200 dark:border-green-900/50">
           <Card.Header
-            title={scannedData ? `Log Activity (Scanned ${capitalize(scannedData.category)})` : t('activitiesPage.logNewActivity')}
-            subtitle={t('activitiesPage.fillDetails')}
-            icon={scannedData ? Camera : Plus}
+            title={editingLog ? 'Edit Activity' : (scannedData ? `Log Activity (Scanned ${capitalize(scannedData.category)})` : t('activitiesPage.logNewActivity'))}
+            subtitle={editingLog ? 'Changes recalculate CO₂e on the server.' : t('activitiesPage.fillDetails')}
+            icon={editingLog ? Pencil : (scannedData ? Camera : Plus)}
             action={
               <button
                 type="button"
-                onClick={() => setFormOpen(false)}
+                onClick={() => { setEditingLog(null); setFormOpen(false); }}
                 className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                 aria-label="Close form"
               >
@@ -1358,10 +1408,11 @@ export default function ActivitiesPage() {
           />
           <LogActivityForm
             onSaved={handleSave}
-            onCancel={() => setFormOpen(false)}
+            onCancel={() => { setEditingLog(null); setFormOpen(false); }}
             defaultCategory={defaultCat}
             streak={streak}
             scannedData={scannedData}
+            editingLog={editingLog}
           />
         </Card>
       )}

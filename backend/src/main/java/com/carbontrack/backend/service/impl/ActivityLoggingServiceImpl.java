@@ -4,12 +4,14 @@ import com.carbontrack.backend.dto.ActivityLogRequest;
 import com.carbontrack.backend.entity.ActivityLog;
 import com.carbontrack.backend.entity.EmissionFactor;
 import com.carbontrack.backend.entity.User;
+import com.carbontrack.backend.exception.ResourceNotFoundException;
 import com.carbontrack.backend.repository.ActivityLogRepository;
 import com.carbontrack.backend.repository.EmissionFactorRepository;
 import com.carbontrack.backend.service.ActivityLoggingService;
 import com.carbontrack.backend.service.SecurityService;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Caching;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -56,20 +58,7 @@ public class ActivityLoggingServiceImpl implements ActivityLoggingService {
     public ActivityLog logActivity(ActivityLogRequest request) {
         User currentUser = securityService.getCurrentUser();
 
-        // 1. Look up configured emission factor (try exact activityType+unit match
-        // first, then fallback to default table / factor lookup)
-        EmissionFactor factor = emissionFactorRepository
-                .findFirstByActivityTypeAndUnitOrderByEffectiveDateDesc(request.getActivityType(), request.getUnit())
-                .or(() -> emissionFactorRepository
-                        .findFirstByActivityTypeOrderByEffectiveDateDesc(request.getActivityType()))
-                .orElse(null);
-
-        double kgCo2ePerUnit = 1.0;
-        if (factor != null && factor.getKgCo2ePerUnit() != null) {
-            kgCo2ePerUnit = factor.getKgCo2ePerUnit();
-        } else {
-            kgCo2ePerUnit = getDefaultFactor(request.getCategory(), request.getActivityType());
-        }
+        double kgCo2ePerUnit = resolveKgCo2ePerUnit(request.getCategory(), request.getActivityType(), request.getUnit());
 
         // 2. Perform calculation
         double emissions = request.getQuantity() * kgCo2ePerUnit;
@@ -127,9 +116,70 @@ public class ActivityLoggingServiceImpl implements ActivityLoggingService {
     }
 
     @Override
+    @Transactional
+    @Caching(evict = {
+            @CacheEvict(value = "footprintAggregations", key = "#result.userId + '-daily'"),
+            @CacheEvict(value = "footprintAggregations", key = "#result.userId + '-weekly'"),
+            @CacheEvict(value = "footprintAggregations", key = "#result.userId + '-monthly'")
+    })
+    public ActivityLog updateActivity(Long id, ActivityLogRequest request) {
+        User currentUser = securityService.getCurrentUser();
+        ActivityLog existing = activityLogRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Activity log not found: " + id));
+        if (!currentUser.getId().equals(existing.getUserId())) {
+            throw new AccessDeniedException("You do not have permission to edit this activity log");
+        }
+
+        String category = request.getCategory().trim().toLowerCase();
+        String activityType = request.getActivityType().trim().toLowerCase();
+        String unit = request.getUnit().trim();
+        double kgCo2ePerUnit = resolveKgCo2ePerUnit(category, activityType, unit);
+        double emissions = request.getQuantity() * kgCo2ePerUnit;
+
+        existing.setCategory(category);
+        existing.setActivityType(activityType);
+        existing.setAmount(request.getQuantity());
+        existing.setUnit(unit);
+        existing.setCalculatedEmissions(emissions);
+        existing.setLogDate(request.getLogDate() != null ? request.getLogDate() : existing.getLogDate());
+        existing.setNotes(request.getNotes());
+
+        ActivityLog saved = activityLogRepository.save(existing);
+        eventPublisher.publishEvent(new ActivityLoggedEvent(this, currentUser.getId(), saved.getId()));
+        return saved;
+    }
+
+    @Override
+    @Transactional
+    @CacheEvict(value = "footprintAggregations", allEntries = true)
+    public void deleteActivity(Long id) {
+        User currentUser = securityService.getCurrentUser();
+        ActivityLog existing = activityLogRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Activity log not found: " + id));
+        if (!currentUser.getId().equals(existing.getUserId())) {
+            throw new AccessDeniedException("You do not have permission to delete this activity log");
+        }
+        activityLogRepository.delete(existing);
+        eventPublisher.publishEvent(new ActivityLoggedEvent(this, currentUser.getId(), id));
+    }
+
+    @Override
     public List<ActivityLog> getLogsForCurrentUser() {
         User currentUser = securityService.getCurrentUser();
         return activityLogRepository.findByUserIdOrderByIdDesc(currentUser.getId());
+    }
+
+    private double resolveKgCo2ePerUnit(String category, String activityType, String unit) {
+        EmissionFactor factor = emissionFactorRepository
+                .findFirstByActivityTypeAndUnitOrderByEffectiveDateDesc(activityType, unit)
+                .or(() -> emissionFactorRepository
+                        .findFirstByActivityTypeOrderByEffectiveDateDesc(activityType))
+                .orElse(null);
+
+        if (factor != null && factor.getKgCo2ePerUnit() != null) {
+            return factor.getKgCo2ePerUnit();
+        }
+        return getDefaultFactor(category, activityType);
     }
 
     private double getDefaultFactor(String category, String activityType) {
