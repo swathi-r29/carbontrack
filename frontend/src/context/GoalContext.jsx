@@ -23,6 +23,7 @@ import {
 import toast from 'react-hot-toast';
 import { getGoals, createGoal, updateGoalApi, deleteGoalApi } from '@/api/goalsApi';
 import { formatError } from '@/utils/errorHandler';
+import { computeGoalStats } from '@/utils/goalHelpers';
 import { useAuth } from '@/context/AuthContext';
 
 const GoalContext = createContext(null);
@@ -105,16 +106,7 @@ export function GoalProvider({ children }) {
   }, []);
 
   /* ── derived stats ──────────────────────────────────────────── */
-  const stats = useMemo(() => {
-    const total    = goals.length;
-    const onTrack  = goals.filter((g) => (g.current / g.target) < 0.85).length;
-    const exceeded = goals.filter((g) => g.current >= g.target).length;
-    const warning  = goals.filter((g) => {
-      const p = g.current / g.target;
-      return p >= 0.85 && p < 1;
-    }).length;
-    return { total, onTrack, exceeded, warning };
-  }, [goals]);
+  const stats = useMemo(() => computeGoalStats(goals), [goals]);
 
   const value = useMemo(() => ({
     goals,

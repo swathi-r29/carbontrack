@@ -14,7 +14,7 @@
 
 import {
   createContext, useContext, useState,
-  useCallback, useMemo, useEffect,
+  useCallback, useMemo, useEffect, useRef,
 } from 'react';
 import toast from 'react-hot-toast';
 import { getChallenges, joinChallenge } from '@/api/challengeApi';
@@ -26,28 +26,39 @@ const ChallengeContext = createContext(null);
 export function ChallengeProvider({ children }) {
   const [challenges, setChallenges] = useState([]);
   const [isLoading, setIsLoading]   = useState(false);
-  const { isLoggedIn }              = useAuth();
+  const requestVersion              = useRef(0);
+  const { isLoggedIn, user }        = useAuth();
 
   const fetchChallenges = useCallback(async () => {
+    const version = ++requestVersion.current;
     setIsLoading(true);
     try {
       const data = await getChallenges();
-      setChallenges(data);
+      if (version === requestVersion.current) {
+        setChallenges(Array.isArray(data) ? data : []);
+      }
     } catch (err) {
-      toast.error(formatError(err, 'Failed to load challenges'));
+      if (version === requestVersion.current) {
+        toast.error(formatError(err, 'Failed to load challenges'));
+      }
     } finally {
-      setIsLoading(false);
+      if (version === requestVersion.current) {
+        setIsLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
-    if (isLoggedIn) {
+    requestVersion.current += 1;
+    setChallenges([]);
+    setIsLoading(false);
+    if (isLoggedIn && user?.userId) {
       fetchChallenges();
       const handleActivityLogged = () => fetchChallenges();
       window.addEventListener('activity-logged', handleActivityLogged);
       return () => window.removeEventListener('activity-logged', handleActivityLogged);
     }
-  }, [isLoggedIn, fetchChallenges]);
+  }, [isLoggedIn, user?.userId, fetchChallenges]);
 
   const join = useCallback(async (id) => {
     try {

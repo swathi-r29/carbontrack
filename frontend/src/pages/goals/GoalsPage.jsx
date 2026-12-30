@@ -36,6 +36,12 @@ import {
 import { useGoals }      from '@/context/GoalContext';
 import { goalSchema }    from '@/utils/validators';
 import { formatEmission, formatDate, capitalize } from '@/utils/formatters';
+import {
+  getTodayLocalStr,
+  getPeriodDates,
+  daysLeftLocal,
+  resolveGoalStatusKey,
+} from '@/utils/goalHelpers';
 import { CATEGORY_META } from '@/constants/activities';
 import { COLORS }        from '@/constants/theme';
 
@@ -68,27 +74,22 @@ const CATEGORY_OPTIONS = [
   { value: 'energy',      label: '🔥  Home Energy'      },
 ];
 
-const today = new Date().toISOString().split('T')[0];
+const today = getTodayLocalStr();
 
-/* ── derive goal status ──────────────────────────────────────── */
+/* ── derive goal status (respects backend ACHIEVED / MISSED / EXCEEDED) ── */
 function getGoalStatus(goal) {
-  const pct = goal.target > 0 ? (goal.current / goal.target) * 100 : 0;
-  if (pct >= 100) return { key: 'exceeded', labelKey: 'goals.overBudget', variant: 'red',    icon: XCircle,      barColor: 'red'    };
-  if (pct >= 85)  return { key: 'warning',  labelKey: 'goals.watchOut',   variant: 'yellow', icon: AlertTriangle, barColor: 'yellow' };
-  return             { key: 'on-track',  labelKey: 'goals.onTrack',    variant: 'green',  icon: CheckCircle2, barColor: 'green'  };
+  const key = resolveGoalStatusKey(goal);
+  if (key === 'achieved') return { key: 'achieved', labelKey: 'orgPortal.achieved', variant: 'green',  icon: CheckCircle2,  barColor: 'green'  };
+  if (key === 'missed')   return { key: 'missed',   labelKey: 'orgPortal.missed',   variant: 'red',    icon: XCircle,       barColor: 'red'    };
+  if (key === 'exceeded') return { key: 'exceeded', labelKey: 'goals.overBudget',   variant: 'red',    icon: XCircle,       barColor: 'red'    };
+  if (key === 'warning')  return { key: 'warning',  labelKey: 'goals.watchOut',     variant: 'yellow', icon: AlertTriangle, barColor: 'yellow' };
+  return                         { key: 'on-track', labelKey: 'goals.onTrack',      variant: 'green',  icon: CheckCircle2,  barColor: 'green'  };
 }
 
 /* ── category accent colour ──────────────────────────────────── */
 function getCatColor(category) {
   if (category === 'all') return COLORS.green[500];
   return CATEGORY_META[category]?.color ?? COLORS.green[500];
-}
-
-/* ── days remaining in goal period ──────────────────────────── */
-function daysLeft(endDate) {
-  if (!endDate) return null;
-  const diff = Math.ceil((new Date(endDate) - new Date()) / 86_400_000);
-  return diff;
 }
 
 const CAT_KEY_MAP = {
@@ -135,7 +136,7 @@ function GoalCard({ goal, onEdit, onDelete, history }) {
   const status       = getGoalStatus(goal);
   const pct          = goal.target > 0 ? (goal.current / goal.target) * 100 : 0;
   const remaining    = Math.max(0, goal.target - goal.current);
-  const daysLeftVal  = daysLeft(goal.endDate);
+  const daysLeftVal  = daysLeftLocal(goal.endDate);
   const catMeta      = goal.category !== 'all' ? CATEGORY_META[goal.category] : null;
   const [expanded, setExpanded] = useState(false);
 
@@ -256,68 +257,30 @@ function GoalCard({ goal, onEdit, onDelete, history }) {
         </div>
       )}
 
-      {/* Actions */}
-      <div className="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-        <Button
-          variant="ghost"
-          size="sm"
-          leftIcon={<Pencil className="h-3.5 w-3.5" />}
-          onClick={() => onEdit(goal)}
-          className="flex-1"
-        >
-          {t('goals.edit', { defaultValue: 'Edit' })}
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => onDelete(goal.id)}
-          className="text-red-600 dark:text-red-400 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20"
-        >
-          <Trash2 className="h-3.5 w-3.5" />
-        </Button>
-      </div>
+      {/* Actions (organisation-managed goals are read-only for employees) */}
+      {!goal.organisationManaged && (
+        <div className="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <Button
+            variant="ghost"
+            size="sm"
+            leftIcon={<Pencil className="h-3.5 w-3.5" />}
+            onClick={() => onEdit(goal)}
+            className="flex-1"
+          >
+            {t('goals.edit', { defaultValue: 'Edit' })}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => onDelete(goal.id)}
+            className="text-red-600 dark:text-red-400 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-900/20"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+          </Button>
+        </div>
+      )}
     </Card>
   );
-}
-
-/* ── date range calculation by period ────────────────────────── */
-function getPeriodDates(period) {
-  const now = new Date();
-  let start = new Date();
-  let end = new Date();
-
-  if (period === 'weekly') {
-    const day = now.getDay();
-    const diffToMonday = now.getDate() - day + (day === 0 ? -6 : 1);
-    start.setDate(diffToMonday);
-    end.setDate(diffToMonday + 6);
-  } else if (period === 'monthly') {
-    start = new Date(now.getFullYear(), now.getMonth(), 1);
-    end = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-  } else if (period === 'quarterly') {
-    const quarter = Math.floor(now.getMonth() / 3);
-    start = new Date(now.getFullYear(), quarter * 3, 1);
-    end = new Date(now.getFullYear(), (quarter + 1) * 3, 0);
-  } else if (period === 'annual') {
-    start = new Date(now.getFullYear(), 0, 1);
-    end = new Date(now.getFullYear(), 11, 31);
-  } else {
-    // daily / custom
-    start = now;
-    end = now;
-  }
-
-  const toDateString = (d) => {
-    const year = d.getFullYear();
-    const month = String(d.getMonth() + 1).padStart(2, '0');
-    const date = String(d.getDate()).padStart(2, '0');
-    return `${year}-${month}-${date}`;
-  };
-
-  return {
-    start: toDateString(start),
-    end: toDateString(end),
-  };
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -384,15 +347,15 @@ function GoalFormModal({ isOpen, onClose, onSave, editingGoal }) {
           endDate:     formatDateToInput(editingGoal.endDate),
         });
       } else {
-        const defaultDates = getPeriodDates('monthly');
+        const monthlyDates = getPeriodDates('monthly');
         reset({
           title:       '',
           description: '',
           category:    'all',
           period:      'monthly',
           target:      '',
-          startDate:   today,
-          endDate:     today,
+          startDate:   monthlyDates.start,
+          endDate:     monthlyDates.end,
         });
       }
     }

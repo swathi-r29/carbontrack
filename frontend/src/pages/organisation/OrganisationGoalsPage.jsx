@@ -6,12 +6,13 @@ import { AlertCircle, CalendarClock, CheckCircle2, Eye, Leaf, Pencil, Plus, Targ
 import { createOrganisationGoal, deleteOrganisationGoal, updateOrganisationGoal } from '@/api/organisationApi';
 import EcoLottie from '@/components/organisation/EcoLottie';
 import { formatGoalTitle } from '@/utils/formatters';
+import { getTodayLocalStr } from '@/utils/goalHelpers';
 
 const EMPTY_DATA = {};
 const plantAnimation = () => import('@/assets/animations/eco-plant.json');
 const card = 'rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900';
 const control = 'h-9 w-full rounded-lg border border-slate-300 bg-white px-2.5 text-xs text-slate-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/10 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100';
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => getTodayLocalStr();
 const blank = () => ({ title: '', description: '', category: 'all', period: 'monthly', targetKg: '', currentKg: 0, startDate: today(), endDate: '', status: 'ACTIVE', responsibleDepartment: '' });
 const progressOf = (goal) => {
   const target = Number(goal.targetKg || 0),
@@ -74,15 +75,24 @@ function Progress({ goal }) {
 }
 function Status({ value }) {
   const { t } = useTranslation();
-  const isAchieved = value === 'ACHIEVED',
-    isMissed = value === 'MISSED';
+  const upper = String(value || 'ACTIVE').toUpperCase();
+  const isAchieved = upper === 'ACHIEVED';
+  const isMissed = upper === 'MISSED';
+  const isExceeded = upper === 'EXCEEDED';
   const label = isAchieved
     ? t('orgPortal.achieved', { defaultValue: 'Achieved' })
     : isMissed
       ? t('orgPortal.missed', { defaultValue: 'Missed' })
-      : t('orgPortal.active', { defaultValue: 'Active' });
+      : isExceeded
+        ? t('goals.overBudget', { defaultValue: 'Exceeded' })
+        : t('orgPortal.active', { defaultValue: 'Active' });
+  const badgeClass = isAchieved
+    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+    : (isMissed || isExceeded)
+      ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300'
+      : 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300';
   return (
-    <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase ${isAchieved ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : isMissed ? 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300' : 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300'}`}>
+    <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase ${badgeClass}`}>
       {label}
     </span>
   );
@@ -104,10 +114,21 @@ function GoalForm({ goal, departments, categories, onClose, onSaved }) {
 
   const submit = async (e) => {
     e.preventDefault();
+    const nextErrors = {};
     if (!form.title.trim()) {
-      setErrors({ title: t('orgPortal.goalTitleRequired', { defaultValue: 'Title is required' }) });
+      nextErrors.title = t('orgPortal.goalTitleRequired', { defaultValue: 'Title is required' });
+    }
+    if (!Number.isFinite(Number(form.targetKg)) || Number(form.targetKg) <= 0) {
+      nextErrors.targetKg = t('orgPortal.goalTargetInvalid', { defaultValue: 'Target must be greater than 0' });
+    }
+    if (form.startDate && form.endDate && form.endDate < form.startDate) {
+      nextErrors.endDate = t('orgPortal.goalDateInvalid', { defaultValue: 'End date must be on or after start date' });
+    }
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
       return;
     }
+    setErrors({});
     setSaving(true);
     try {
       if (goal?.id) {
@@ -144,6 +165,7 @@ function GoalForm({ goal, departments, categories, onClose, onSaved }) {
             <label className="block">
               <span className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">{t('orgPortal.targetValue', { defaultValue: 'Target (kg CO₂e)' })}</span>
               <input type="number" name="targetKg" required value={form.targetKg} onChange={change} className={control} />
+              {errors.targetKg && <span className="text-[10px] text-rose-500">{errors.targetKg}</span>}
             </label>
             <label className="block">
               <span className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">{t('orgPortal.responsibleDept', { defaultValue: 'Department' })}</span>
@@ -161,6 +183,7 @@ function GoalForm({ goal, departments, categories, onClose, onSaved }) {
             <label className="block">
               <span className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-300">{t('orgPortal.deadline', { defaultValue: 'Deadline' })}</span>
               <input type="date" name="endDate" value={form.endDate} onChange={change} className={control} />
+              {errors.endDate && <span className="text-[10px] text-rose-500">{errors.endDate}</span>}
             </label>
           </div>
         </div>
