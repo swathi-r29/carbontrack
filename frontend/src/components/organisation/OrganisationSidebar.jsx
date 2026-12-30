@@ -60,9 +60,9 @@ export default function OrganisationSidebar({ open, collapsed, onClose, onCollap
         />
       )}
       <aside
-        className={`org-sidebar fixed inset-y-0 left-0 z-50 flex flex-col border-r border-emerald-950/70 bg-[#0b271e] text-white transition-[width,transform] duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
+        className={`org-sidebar fixed inset-y-0 start-0 z-50 flex flex-col border-e border-emerald-950/70 bg-[#0b271e] text-white transition-[width,transform] duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 lg:rtl:translate-x-0 ${
           collapsed ? 'w-[76px]' : 'w-[252px]'
-        } ${open ? 'translate-x-0' : '-translate-x-full'}`}
+        } ${open ? 'translate-x-0' : '-translate-x-full rtl:translate-x-full'}`}
       >
         <div className="flex h-[68px] items-center gap-3 border-b border-white/10 px-[18px]">
           <button type="button" aria-label={collapsed?'Expand sidebar':'Go to organisation dashboard'} onClick={()=>collapsed?onCollapse():navigate('/organisation/dashboard')} className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-500 text-white">
@@ -74,8 +74,8 @@ export default function OrganisationSidebar({ open, collapsed, onClose, onCollap
               <span className="block text-xs text-emerald-200">{t('orgNav.organisationPortal', { defaultValue: 'Organisation portal' })}</span>
             </div>
           )}
-          {!collapsed&&<button type="button" aria-label="Collapse sidebar" title="Collapse sidebar" onClick={onCollapse} className="ml-auto hidden h-9 w-9 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white lg:flex"><ChevronLeft className="h-5 w-5"/></button>}
-          <button type="button" aria-label="Close navigation" className="ml-auto p-2 lg:hidden" onClick={onClose}>
+          {!collapsed&&<button type="button" aria-label="Collapse sidebar" title="Collapse sidebar" onClick={onCollapse} className="ms-auto hidden h-9 w-9 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white lg:flex"><ChevronLeft className="h-5 w-5 rtl:rotate-180"/></button>}
+          <button type="button" aria-label="Close navigation" className="ms-auto p-2 lg:hidden" onClick={onClose}>
             <X className="h-5 w-5" />
           </button>
         </div>

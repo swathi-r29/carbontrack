@@ -6,6 +6,7 @@ import { Toaster } from 'react-hot-toast';
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion';
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
+import { isRtlLanguage } from '@/utils/localeHelpers';
 import NotificationBell from '@/components/notifications/NotificationBell';
 import OrganisationSidebar from './OrganisationSidebar';
 import OrganisationEcoBackground from './OrganisationEcoBackground';
@@ -30,6 +31,7 @@ export default function OrganisationLayout() {
   const scrollContainerRef = useRef(null);
 
   const currentLanguage = i18n.resolvedLanguage || i18n.language || 'en';
+  const isRtl = isRtlLanguage(currentLanguage);
 
   const pageMeta = {
     dashboard: [t('orgNav.dashboard', 'Organisation Dashboard'), t('orgNav.dashboardDesc', 'Monitor your organisation’s sustainability performance.')],
@@ -111,7 +113,7 @@ export default function OrganisationLayout() {
   return (
     <MotionConfig reducedMotion="user" transition={{ ease: [0.22, 1, 0.36, 1] }}>
       <div className="organisation-module relative min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-        <Toaster position="top-right" toastOptions={{ duration: 3200, className: 'org-toast' }} />
+        <Toaster position={isRtl ? 'top-left' : 'top-right'} toastOptions={{ duration: 3200, className: 'org-toast' }} />
         <OrganisationEcoBackground />
         <div className="relative z-10 flex min-h-screen">
           <OrganisationSidebar
@@ -163,7 +165,7 @@ export default function OrganisationLayout() {
               {/* Middle Search Input */}
               <div className="hidden min-w-0 max-w-xs flex-1 md:block lg:max-w-sm" ref={searchRef}>
                 <div className="relative">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                  <Search className="pointer-events-none absolute start-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
                   <input
                     value={query}
                     onChange={(event) => {
@@ -174,22 +176,22 @@ export default function OrganisationLayout() {
                     onKeyDown={(event) => {
                       if (event.key === 'Enter' && results[0]) selectSearchResult(results[0].to);
                     }}
-                    className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50/80 pl-9 pr-8 text-xs text-slate-800 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-3 focus:ring-emerald-500/10 dark:border-slate-700 dark:bg-slate-950/60 dark:text-slate-100 dark:focus:bg-slate-900"
+                    className="h-9 w-full rounded-xl border border-slate-200 bg-slate-50/80 ps-9 pe-8 text-xs text-slate-800 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-3 focus:ring-emerald-500/10 dark:border-slate-700 dark:bg-slate-950/60 dark:text-slate-100 dark:focus:bg-slate-900"
                     placeholder={t('orgNav.searchWorkspace', 'Search organisation workspace…')}
                     aria-label={t('orgNav.searchWorkspace', 'Search organisation portal')}
                   />
                   {searchOpen && query.trim() && (
-                    <div className="absolute left-0 right-0 top-11 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-xl dark:border-slate-700 dark:bg-slate-900 z-50">
+                    <div className="absolute start-0 end-0 top-11 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-xl dark:border-slate-700 dark:bg-slate-900 z-50">
                       {results.length ? (
                         results.map((item) => (
                           <button
                             key={item.to}
                             type="button"
                             onClick={() => selectSearchResult(item.to)}
-                            className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-700 hover:bg-emerald-50 dark:text-slate-200 dark:hover:bg-slate-800"
+                            className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-start text-xs font-medium text-slate-700 hover:bg-emerald-50 dark:text-slate-200 dark:hover:bg-slate-800"
                           >
                             <span>{item.label}</span>
-                            <span className="text-[10px] text-slate-400">Go →</span>
+                            <span className="text-[10px] text-slate-400"><span className="inline-block rtl:rotate-180">→</span></span>
                           </button>
                         ))
                       ) : (
@@ -204,11 +206,11 @@ export default function OrganisationLayout() {
               <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
                 {/* Language Selector */}
                 <div className="relative items-center hidden sm:flex">
-                  <Globe className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-slate-400" />
+                  <Globe className="pointer-events-none absolute start-2.5 h-3.5 w-3.5 text-slate-400" />
                   <select
                     value={currentLanguage}
                     onChange={(event) => handleLanguageChange(event.target.value)}
-                    className="h-9 rounded-xl border border-slate-200 bg-white/80 pl-8 pr-2 text-xs font-semibold text-slate-700 outline-none transition hover:border-slate-300 focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-200"
+                    className="h-9 rounded-xl border border-slate-200 bg-white/80 ps-8 pe-2 text-xs font-semibold text-slate-700 outline-none transition hover:border-slate-300 focus:border-emerald-500 dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-200"
                     aria-label="Select language"
                   >
                     <option value="en">English</option>
@@ -246,7 +248,7 @@ export default function OrganisationLayout() {
                     aria-label={`Open profile menu for ${user?.username || 'Organisation Admin'}`}
                     aria-expanded={profileOpen}
                     onClick={() => setProfileOpen((value) => !value)}
-                    className="flex items-center gap-2 rounded-xl border border-slate-200/80 bg-white p-1 pr-2 transition hover:border-emerald-300 dark:border-slate-700 dark:bg-slate-900"
+                    className="flex items-center gap-2 rounded-xl border border-slate-200/80 bg-white p-1 pe-2 transition hover:border-emerald-300 dark:border-slate-700 dark:bg-slate-900"
                   >
                     <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-emerald-100 text-xs font-extrabold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
                       {(user?.username || 'O').charAt(0).toUpperCase()}
@@ -264,7 +266,7 @@ export default function OrganisationLayout() {
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -4, scale: 0.99 }}
                         transition={{ duration: 0.2 }}
-                        className="org-profile-menu absolute right-0 top-12 w-64 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900 z-50"
+                        className="org-profile-menu absolute end-0 top-12 w-64 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900 z-50"
                       >
                         <div className="border-b border-slate-100 px-4 py-3 dark:border-slate-800">
                           <p className="truncate text-xs font-bold text-slate-900 dark:text-white">

@@ -36,7 +36,7 @@ const Select = forwardRef(function Select(
         <label htmlFor={selectId} className="form-label">
           {label}
           {props.required && (
-            <span className="ml-0.5 text-red-500" aria-hidden="true">*</span>
+            <span className="ms-0.5 text-red-500" aria-hidden="true">*</span>
           )}
         </label>
       )}
@@ -47,7 +47,7 @@ const Select = forwardRef(function Select(
           id={selectId}
           aria-invalid={!!error}
           className={[
-            'form-input appearance-none pr-10',
+            'form-input appearance-none pe-10',
             error ? '!border-red-400' : '',
             className,
           ].join(' ')}
@@ -73,7 +73,7 @@ const Select = forwardRef(function Select(
         </select>
 
         <ChevronDown
-          className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400"
+          className="pointer-events-none absolute end-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400"
           aria-hidden="true"
         />
       </div>

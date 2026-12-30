@@ -10,15 +10,15 @@ import { useState, useRef } from 'react';
 const PLACEMENTS = {
   top:    'bottom-full left-1/2 -translate-x-1/2 mb-2',
   bottom: 'top-full left-1/2 -translate-x-1/2 mt-2',
-  left:   'right-full top-1/2 -translate-y-1/2 mr-2',
-  right:  'left-full top-1/2 -translate-y-1/2 ml-2',
+  left:   'end-full top-1/2 -translate-y-1/2 me-2',
+  right:  'start-full top-1/2 -translate-y-1/2 ms-2',
 };
 
 const ARROW_PLACEMENTS = {
   top:    'top-full left-1/2 -translate-x-1/2 border-t-slate-800 border-x-transparent border-b-transparent',
   bottom: 'bottom-full left-1/2 -translate-x-1/2 border-b-slate-800 border-x-transparent border-t-transparent',
-  left:   'left-full top-1/2 -translate-y-1/2 border-l-slate-800 border-y-transparent border-r-transparent',
-  right:  'right-full top-1/2 -translate-y-1/2 border-r-slate-800 border-y-transparent border-l-transparent',
+  left:   'start-full top-1/2 -translate-y-1/2 border-s-slate-800 border-y-transparent border-e-transparent',
+  right:  'end-full top-1/2 -translate-y-1/2 border-e-slate-800 border-y-transparent border-s-transparent',
 };
 
 export default function Tooltip({

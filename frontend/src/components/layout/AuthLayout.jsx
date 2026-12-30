@@ -3,6 +3,7 @@ import { Outlet, Link } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { Leaf, Globe } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { isRtlLanguage } from '@/utils/localeHelpers';
 import heroVideo from '@/assets/hero.mp4';
 
 export default function AuthLayout() {
@@ -97,7 +98,7 @@ export default function AuthLayout() {
       </footer>
 
       <Toaster
-        position="top-right"
+        position={isRtlLanguage(i18n.resolvedLanguage || i18n.language) ? 'top-left' : 'top-right'}
         toastOptions={{
           style: {
             borderRadius: '1.25rem',

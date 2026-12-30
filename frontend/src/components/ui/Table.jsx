@@ -64,7 +64,7 @@ export default function Table({
     return sort.dir === 'asc' ? cmp : -cmp;
   });
 
-  const alignClass = { left: 'text-left', center: 'text-center', right: 'text-right' };
+  const alignClass = { left: 'text-start', center: 'text-center', right: 'text-end' };
 
   return (
     <div className={`card overflow-hidden ${className}`}>

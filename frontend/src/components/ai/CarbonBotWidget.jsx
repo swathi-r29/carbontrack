@@ -119,7 +119,7 @@ export default function CarbonBotWidget() {
   };
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end">
+    <div className="fixed bottom-6 end-6 z-50 flex flex-col items-end">
       {/* ── Chat Window ── */}
       {isOpen && (
         <div
@@ -166,13 +166,13 @@ export default function CarbonBotWidget() {
                 <div
                   className={`max-w-[82%] p-3.5 rounded-2xl leading-relaxed shadow-xs ${
                     m.sender === 'user'
-                      ? 'bg-emerald-600 text-white rounded-br-none font-medium'
-                      : 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-100 dark:border-slate-700/60 rounded-bl-none'
+                      ? 'bg-emerald-600 text-white rounded-ee-none font-medium'
+                      : 'bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-100 dark:border-slate-700/60 rounded-es-none'
                   }`}
                 >
                   <div className="space-y-1">{renderFormattedText(m.text)}</div>
                   <span
-                    className={`block text-[9px] mt-1.5 text-right ${
+                    className={`block text-[9px] mt-1.5 text-end ${
                       m.sender === 'user' ? 'text-emerald-200' : 'text-slate-400 dark:text-slate-500'
                     }`}
                   >
@@ -192,7 +192,7 @@ export default function CarbonBotWidget() {
                 <div className="h-7 w-7 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
                   <Leaf className="h-4 w-4 text-white animate-pulse" />
                 </div>
-                <div className="bg-white dark:bg-slate-800 p-3 rounded-2xl rounded-bl-none border border-slate-100 dark:border-slate-700/60 flex items-center gap-2">
+                <div className="bg-white dark:bg-slate-800 p-3 rounded-2xl rounded-es-none border border-slate-100 dark:border-slate-700/60 flex items-center gap-2">
                   <Loader2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 animate-spin" />
                   <span className="text-slate-500 dark:text-slate-400 text-xs italic">{t('ai.thinking', { defaultValue: 'CarbonBot is thinking...' })}</span>
                 </div>
@@ -238,7 +238,7 @@ export default function CarbonBotWidget() {
                 disabled={!input.trim() || loading}
                 className="p-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white rounded-xl transition-all shadow-md active:scale-95 shrink-0"
               >
-                <Send className="h-4 w-4" />
+                <Send className="h-4 w-4 rtl:rotate-180" />
               </button>
             </form>
           </div>
@@ -252,7 +252,7 @@ export default function CarbonBotWidget() {
         aria-label="Open CarbonBot AI Assistant"
       >
         <Leaf className="h-6 w-6 text-white group-hover:rotate-12 transition-transform duration-300" />
-        <span className="absolute -top-1 -right-1 flex h-3.5 w-3.5">
+        <span className="absolute -top-1 -end-1 flex h-3.5 w-3.5">
           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
           <span className="relative inline-flex rounded-full h-3.5 w-3.5 bg-emerald-300 border-2 border-white dark:border-slate-900" />
         </span>

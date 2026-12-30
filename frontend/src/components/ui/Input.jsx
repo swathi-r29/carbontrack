@@ -39,7 +39,7 @@ const Input = forwardRef(function Input(
         <label htmlFor={inputId} className="form-label">
           {label}
           {props.required && (
-            <span className="ml-0.5 text-red-500" aria-hidden="true">*</span>
+            <span className="ms-0.5 text-red-500" aria-hidden="true">*</span>
           )}
         </label>
       )}
@@ -47,7 +47,7 @@ const Input = forwardRef(function Input(
       <div className="relative">
         {/* Left Icon */}
         {leftIcon && (
-          <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-slate-400 dark:text-slate-500">
+          <span className="pointer-events-none absolute inset-y-0 start-3.5 flex items-center text-slate-400 dark:text-slate-500">
             <span className="h-4 w-4">{leftIcon}</span>
           </span>
         )}
@@ -67,8 +67,8 @@ const Input = forwardRef(function Input(
           }
           className={[
             'form-input',
-            leftIcon           ? 'pl-10'  : '',
-            isPassword || rightElement ? 'pr-12' : '',
+            leftIcon           ? 'ps-10'  : '',
+            isPassword || rightElement ? 'pe-12' : '',
             error ? '!border-red-400 !focus:ring-red-400' : '',
             className,
           ].join(' ')}
@@ -80,7 +80,7 @@ const Input = forwardRef(function Input(
           <button
             type="button"
             onClick={() => setShowPassword((p) => !p)}
-            className="absolute inset-y-0 right-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
+            className="absolute inset-y-0 end-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-colors"
             aria-label={showPassword ? 'Hide password' : 'Show password'}
             tabIndex={-1}
           >
@@ -89,7 +89,7 @@ const Input = forwardRef(function Input(
               : <Eye    className="h-4 w-4" aria-hidden="true" />}
           </button>
         ) : rightElement ? (
-          <span className="absolute inset-y-0 right-3 flex items-center">
+          <span className="absolute inset-y-0 end-3 flex items-center">
             {rightElement}
           </span>
         ) : null}

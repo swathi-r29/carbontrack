@@ -260,7 +260,7 @@ input[type="password"]::-ms-clear {
     @apply bg-slate-50/80 dark:bg-slate-800/60;
   }
   .table-th {
-    @apply px-4 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider
+    @apply px-4 py-3 text-start text-xs font-semibold text-slate-500 uppercase tracking-wider
            dark:text-slate-400;
   }
   .table-td {
@@ -485,7 +485,7 @@ input[type="password"]::-ms-clear {
   .leaderboard-search-input {
     @apply flex-1 rounded-xl border border-slate-300
            bg-white dark:bg-slate-900 dark:border-slate-700
-           px-4 py-2.5 pl-10
+           px-4 py-2.5 ps-10
            text-sm text-slate-900 dark:text-slate-100
            placeholder-slate-400 dark:placeholder-slate-500
            focus:outline-none focus:ring-2 focus:ring-green-500
@@ -553,7 +553,7 @@ input[type="password"]::-ms-clear {
   }
 
   .stat-unit {
-    @apply text-lg font-medium text-slate-600 dark:text-slate-400 ml-1;
+    @apply text-lg font-medium text-slate-600 dark:text-slate-400 ms-1;
   }
 
   .stat-label {
@@ -618,6 +618,10 @@ input[type="password"]::-ms-clear {
   transform-origin: top right;
 }
 
+[dir="rtl"] .organisation-module .org-profile-menu {
+  transform-origin: top left;
+}
+
 .organisation-module .org-page-content section,
 .organisation-module .org-page-content article {
   animation: orgCardReveal 380ms var(--org-ease) both;
@@ -637,6 +641,10 @@ input[type="password"]::-ms-clear {
 .organisation-module tbody tr:hover {
   background-color: color-mix(in srgb, #10b981 5%, transparent);
   box-shadow: inset 3px 0 0 color-mix(in srgb, #059669 65%, transparent);
+}
+
+[dir="rtl"] .organisation-module tbody tr:hover {
+  box-shadow: inset -3px 0 0 color-mix(in srgb, #059669 65%, transparent);
 }
 
 .organisation-module .recharts-responsive-container {
@@ -691,6 +699,50 @@ input[type="password"]::-ms-clear {
 @keyframes orgDrawerEnter {
   from { opacity: 0; transform: translate3d(28px, 0, 0); }
   to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+@keyframes orgDrawerEnterRtl {
+  from { opacity: 0; transform: translate3d(-28px, 0, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+[dir="rtl"] .organisation-module [role="dialog"] > aside,
+[dir="rtl"] .organisation-module aside[role="dialog"] {
+  animation-name: orgDrawerEnterRtl;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   Arabic RTL Support (scoped to [dir="rtl"] so LTR stays identical)
+   ═══════════════════════════════════════════════════════════════ */
+[dir="rtl"] body {
+  font-family: 'Plus Jakarta Sans', 'Inter', 'Segoe UI', Tahoma, Arial, sans-serif;
+}
+
+[dir="rtl"] .recharts-wrapper {
+  direction: ltr;
+}
+
+[dir="rtl"] .recharts-default-tooltip {
+  direction: rtl;
+  text-align: right;
+}
+
+[dir="rtl"] .rtl-flip {
+  transform: scaleX(-1);
+}
+
+[dir="rtl"] .co2-value,
+[dir="rtl"] .stat-value {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+[dir="rtl"] input[type="email"],
+[dir="rtl"] input[type="url"],
+[dir="rtl"] input[type="password"],
+[dir="rtl"] input[type="number"] {
+  direction: ltr;
+  text-align: start;
 }
 
 @keyframes orgToastEnter {

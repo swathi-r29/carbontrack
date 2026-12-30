@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Toaster } from 'react-hot-toast';
+import { isRtlLanguage } from '@/utils/localeHelpers';
 import Sidebar from './Sidebar';
 import TopBar from './TopBar';
 import BottomNav from './BottomNav';
@@ -9,7 +10,8 @@ import ErrorBoundary from '@/components/errors/ErrorBoundary';
 import DataNodeGrid from '@/components/landing/DataNodeGrid';
 
 export default function DashboardLayout() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const isRtl = isRtlLanguage(i18n.resolvedLanguage || i18n.language);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [hasScrolled, setHasScrolled] = useState(false);
 
@@ -62,7 +64,7 @@ export default function DashboardLayout() {
       <BottomNav />
 
       <Toaster
-        position="top-right"
+        position={isRtl ? 'top-left' : 'top-right'}
         toastOptions={{
           duration: 4000,
           style: {

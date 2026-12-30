@@ -21,14 +21,14 @@ export default function LeaderboardToolbar({
       <form onSubmit={onSearchSubmit} className="flex flex-col lg:flex-row gap-2 items-stretch lg:items-center">
         {/* Instant Live Search Input */}
         <div className="flex-1 relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+          <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
             type="text"
             placeholder="Search member by username, email, or badge…"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             className="
-              w-full pl-9 pr-9 py-1.5 rounded-lg text-xs 
+              w-full ps-9 pe-9 py-1.5 rounded-lg text-xs 
               bg-slate-50 dark:bg-slate-800 
               border border-slate-200 dark:border-slate-700 
               text-slate-900 dark:text-slate-100 
@@ -40,7 +40,7 @@ export default function LeaderboardToolbar({
             <button
               type="button"
               onClick={onClearSearch}
-              className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-full"
+              className="absolute end-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-full"
               title="Clear search"
             >
               <X className="w-4 h-4" />
@@ -52,12 +52,12 @@ export default function LeaderboardToolbar({
         <div className="flex flex-wrap items-center gap-2">
           {/* Scope Dropdown */}
           <div className="relative flex items-center">
-            <Filter className="absolute left-3 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
+            <Filter className="absolute start-3 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
             <select
               value={selectedScope}
               onChange={(e) => onScopeChange(e.target.value)}
               className="
-                pl-8 pr-7 py-2 rounded-xl text-xs font-semibold 
+                ps-8 pe-7 py-2 rounded-xl text-xs font-semibold 
                 bg-slate-50 dark:bg-slate-800 
                 border border-slate-200 dark:border-slate-700 
                 text-slate-700 dark:text-slate-300
@@ -73,12 +73,12 @@ export default function LeaderboardToolbar({
 
           {/* Timeframe Filter */}
           <div className="relative flex items-center">
-            <Calendar className="absolute left-3 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
+            <Calendar className="absolute start-3 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
             <select
               value={selectedTimeframe}
               onChange={(e) => onTimeframeChange(e.target.value)}
               className="
-                pl-8 pr-7 py-2 rounded-xl text-xs font-semibold 
+                ps-8 pe-7 py-2 rounded-xl text-xs font-semibold 
                 bg-slate-50 dark:bg-slate-800 
                 border border-slate-200 dark:border-slate-700 
                 text-slate-700 dark:text-slate-300
@@ -95,12 +95,12 @@ export default function LeaderboardToolbar({
 
           {/* Badge Filter */}
           <div className="relative flex items-center">
-            <Award className="absolute left-3 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
+            <Award className="absolute start-3 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
             <select
               value={selectedBadge}
               onChange={(e) => onBadgeChange(e.target.value)}
               className="
-                pl-8 pr-7 py-2 rounded-xl text-xs font-semibold 
+                ps-8 pe-7 py-2 rounded-xl text-xs font-semibold 
                 bg-slate-50 dark:bg-slate-800 
                 border border-slate-200 dark:border-slate-700 
                 text-slate-700 dark:text-slate-300
@@ -119,12 +119,12 @@ export default function LeaderboardToolbar({
 
           {/* Sort Dropdown */}
           <div className="relative flex items-center">
-            <ArrowUpDown className="absolute left-3 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
+            <ArrowUpDown className="absolute start-3 w-3.5 h-3.5 text-slate-400 pointer-events-none" />
             <select
               value={selectedSort}
               onChange={(e) => onSortChange(e.target.value)}
               className="
-                pl-8 pr-7 py-2 rounded-xl text-xs font-semibold 
+                ps-8 pe-7 py-2 rounded-xl text-xs font-semibold 
                 bg-slate-50 dark:bg-slate-800 
                 border border-slate-200 dark:border-slate-700 
                 text-slate-700 dark:text-slate-300
@@ -150,7 +150,7 @@ export default function LeaderboardToolbar({
               onClick={onClearSearch}
               className="text-xs px-3 py-2 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
             >
-              <X className="w-3.5 h-3.5 mr-1" />
+              <X className="w-3.5 h-3.5 me-1" />
               Clear
             </Button>
           )}

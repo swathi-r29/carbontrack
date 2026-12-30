@@ -17,10 +17,10 @@ import { ChevronDown, Check } from 'lucide-react';
  */
 
 const PLACEMENT = {
-  'bottom-left':  'top-full left-0 mt-1.5',
-  'bottom-right': 'top-full right-0 mt-1.5',
-  'top-left':     'bottom-full left-0 mb-1.5',
-  'top-right':    'bottom-full right-0 mb-1.5',
+  'bottom-left':  'top-full start-0 mt-1.5',
+  'bottom-right': 'top-full end-0 mt-1.5',
+  'top-left':     'bottom-full start-0 mb-1.5',
+  'top-right':    'bottom-full end-0 mb-1.5',
 };
 
 export default function Dropdown({
@@ -137,7 +137,7 @@ export default function Dropdown({
                     {item.icon && (
                       <item.icon className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
                     )}
-                    <span className="flex-1 text-left">{item.label}</span>
+                    <span className="flex-1 text-start">{item.label}</span>
                     {item.badge && (
                       <span className="text-xs font-medium px-1.5 py-0.5 rounded-full bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300">
                         {item.badge}

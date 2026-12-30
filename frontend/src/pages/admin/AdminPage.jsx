@@ -319,26 +319,26 @@ export default function AdminPage() {
             </div>
 
             <div className="w-full sm:w-72 relative">
-              <Search className="w-4 h-4 absolute left-3 top-3 text-slate-500 font-bold" />
+              <Search className="w-4 h-4 absolute start-3 top-3 text-slate-500 font-bold" />
               <input
                 type="text"
                 placeholder={t('adminPage.searchPlaceholder', { defaultValue: 'Search username, email or role...' })}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 bg-white dark:bg-slate-800 border-2 border-slate-300 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#1E4432]"
+                className="w-full ps-9 pe-3 py-2 bg-white dark:bg-slate-800 border-2 border-slate-300 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:border-[#1E4432]"
               />
             </div>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
+            <table className="w-full text-start text-xs border-collapse">
               <thead>
                 <tr className="border-b-2 border-slate-200 dark:border-slate-800 bg-slate-100/90 dark:bg-slate-800/80 text-slate-800 dark:text-slate-200 font-black uppercase tracking-wider text-[11px]">
                   <th className="py-3.5 px-4">{t('adminPage.colUser', { defaultValue: 'User Account' })}</th>
                   <th className="py-3.5 px-4">{t('adminPage.colEmail', { defaultValue: 'Email' })}</th>
                   <th className="py-3.5 px-4">{t('adminPage.colRole', { defaultValue: 'Role' })}</th>
-                  <th className="py-3.5 px-4 text-right">{t('adminPage.colActivities', { defaultValue: 'Activities Logged' })}</th>
-                  <th className="py-3.5 px-4 text-right">{t('adminPage.colTotalEmissions', { defaultValue: 'Total Emissions' })}</th>
+                  <th className="py-3.5 px-4 text-end">{t('adminPage.colActivities', { defaultValue: 'Activities Logged' })}</th>
+                  <th className="py-3.5 px-4 text-end">{t('adminPage.colTotalEmissions', { defaultValue: 'Total Emissions' })}</th>
                   <th className="py-3.5 px-4 text-center">{t('adminPage.colActions', { defaultValue: 'Actions' })}</th>
                 </tr>
               </thead>
@@ -370,9 +370,9 @@ export default function AdminPage() {
                           {u.role}
                         </span>
                       </td>
-                      <td className="py-3.5 px-4 text-right font-black text-slate-900 dark:text-slate-100 text-sm">{u.totalLogs || u.logs || 0}</td>
-                      <td className="py-3.5 px-4 text-right font-black text-emerald-700 dark:text-emerald-400 text-sm">
-                        {((u.totalEmissionsKg || 0)).toFixed(2)} kg CO₂e
+                      <td className="py-3.5 px-4 text-end font-black text-slate-900 dark:text-slate-100 text-sm">{u.totalLogs || u.logs || 0}</td>
+                      <td className="py-3.5 px-4 text-end font-black text-emerald-700 dark:text-emerald-400 text-sm">
+                        <span dir="ltr">{((u.totalEmissionsKg || 0)).toFixed(2)} kg CO₂e</span>
                       </td>
                       <td className="py-3.5 px-4 text-center">
                         <div className="flex items-center justify-center gap-2">
@@ -412,12 +412,12 @@ export default function AdminPage() {
             subtitle={t('adminPage.factorsSubtitle', { defaultValue: 'Global CO₂e multipliers used for computing activity carbon impact' })}
           />
           <div className="overflow-x-auto p-4">
-            <table className="w-full text-left text-xs border-collapse">
+            <table className="w-full text-start text-xs border-collapse">
               <thead>
                 <tr className="border-b-2 border-slate-200 dark:border-slate-800 bg-slate-100/90 dark:bg-slate-800/80 text-slate-800 dark:text-slate-200 font-black uppercase tracking-wider text-[11px]">
                   <th className="py-3.5 px-4">{t('adminPage.colActivityType', { defaultValue: 'Activity Type' })}</th>
                   <th className="py-3.5 px-4">{t('adminPage.colUnit', { defaultValue: 'Unit' })}</th>
-                  <th className="py-3.5 px-4 text-right">{t('adminPage.colFactor', { defaultValue: 'Factor (kg CO₂e / unit)' })}</th>
+                  <th className="py-3.5 px-4 text-end">{t('adminPage.colFactor', { defaultValue: 'Factor (kg CO₂e / unit)' })}</th>
                   <th className="py-3.5 px-4">{t('adminPage.colSource', { defaultValue: 'Source / Region' })}</th>
                 </tr>
               </thead>
@@ -433,7 +433,7 @@ export default function AdminPage() {
                     <tr key={f.id || f.activityType} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
                       <td className="py-3.5 px-4 font-black text-slate-900 dark:text-slate-100 capitalize text-sm">{f.activityType?.replace(/_/g, ' ')}</td>
                       <td className="py-3.5 px-4 text-slate-700 dark:text-slate-300 font-bold">{f.unit}</td>
-                      <td className="py-3.5 px-4 text-right font-black text-emerald-700 dark:text-emerald-400 text-sm tabular-nums">
+                      <td className="py-3.5 px-4 text-end font-black text-emerald-700 dark:text-emerald-400 text-sm tabular-nums">
                         {f.kgCo2ePerUnit}
                       </td>
                       <td className="py-3.5 px-4 text-slate-600 dark:text-slate-400 font-bold text-[11px]">{f.source || 'DEFRA 2026'}</td>
@@ -455,18 +455,18 @@ export default function AdminPage() {
             </div>
             <div className="flex gap-2">
               <div className="relative">
-                <Search className="w-4 h-4 absolute left-3 top-3 text-slate-500" />
+                <Search className="w-4 h-4 absolute start-3 top-3 text-slate-500" />
                 <input value={organisationSearch} onChange={(event) => { setOrganisationSearch(event.target.value); setOrganisationPage(1); }}
                   placeholder={t('adminPage.searchOrgs', { defaultValue: 'Search organisations...' })}
-                  className="pl-9 pr-3 py-2 border-2 border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-xs font-bold" />
+                  className="ps-9 pe-3 py-2 border-2 border-slate-300 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-xs font-bold" />
               </div>
               <Button onClick={() => { setOrganisationForm(null); setOrganisationName(''); }}>{t('adminPage.createOrg', { defaultValue: 'Create Organisation' })}</Button>
             </div>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full text-start text-xs">
               <thead className="bg-slate-100 dark:bg-slate-800 uppercase">
-                <tr><th className="p-4">{t('settingsPage.organization', { defaultValue: 'Organisation' })}</th><th className="p-4">Status</th><th className="p-4">{t('adminPage.members', { defaultValue: 'Members' })}</th><th className="p-4">Org Admins</th><th className="p-4 text-right">{t('adminPage.colActions', { defaultValue: 'Actions' })}</th></tr>
+                <tr><th className="p-4">{t('settingsPage.organization', { defaultValue: 'Organisation' })}</th><th className="p-4">Status</th><th className="p-4">{t('adminPage.members', { defaultValue: 'Members' })}</th><th className="p-4">Org Admins</th><th className="p-4 text-end">{t('adminPage.colActions', { defaultValue: 'Actions' })}</th></tr>
               </thead>
               <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
                 {visibleOrganisations.map((organisation) => (

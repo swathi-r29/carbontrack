@@ -97,13 +97,13 @@ export default function ProfileSettings({ onProfileUpdate }) {
             <div>
               <label className="block text-xs font-semibold text-gray-400 mb-2 uppercase tracking-wider">{t('auth.username', { defaultValue: 'Username' })}</label>
               <div className="relative">
-                <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                <span className="absolute inset-y-0 start-0 ps-3.5 flex items-center pointer-events-none">
                   <User className="h-5 w-5 text-gray-500" />
                 </span>
                 <input
                   type="text"
                   required
-                  className="w-full pl-11 pr-4 py-3 bg-slate-950/40 border border-white/5 rounded-xl text-gray-200 focus:outline-none focus:border-blue-500 transition-colors"
+                  className="w-full ps-11 pe-4 py-3 bg-slate-950/40 border border-white/5 rounded-xl text-gray-200 focus:outline-none focus:border-blue-500 transition-colors"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                 />
@@ -113,13 +113,13 @@ export default function ProfileSettings({ onProfileUpdate }) {
             <div>
               <label className="block text-xs font-semibold text-gray-400 mb-2 uppercase tracking-wider">{t('auth.email', { defaultValue: 'Email Address' })}</label>
               <div className="relative">
-                <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                <span className="absolute inset-y-0 start-0 ps-3.5 flex items-center pointer-events-none">
                   <Mail className="h-5 w-5 text-gray-500" />
                 </span>
                 <input
                   type="email"
                   required
-                  className="w-full pl-11 pr-4 py-3 bg-slate-950/40 border border-white/5 rounded-xl text-gray-200 focus:outline-none focus:border-blue-500 transition-colors"
+                  className="w-full ps-11 pe-4 py-3 bg-slate-950/40 border border-white/5 rounded-xl text-gray-200 focus:outline-none focus:border-blue-500 transition-colors"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                 />
@@ -131,11 +131,11 @@ export default function ProfileSettings({ onProfileUpdate }) {
             <div>
               <label className="block text-xs font-semibold text-gray-400 mb-2 uppercase tracking-wider">{t('settingsPage.preferredUnitSystem', { defaultValue: 'Preferred Unit System' })}</label>
               <div className="relative">
-                <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                <span className="absolute inset-y-0 start-0 ps-3.5 flex items-center pointer-events-none">
                   <Globe className="h-5 w-5 text-gray-500" />
                 </span>
                 <select
-                  className="w-full pl-11 pr-4 py-3 bg-slate-950/40 border border-white/5 rounded-xl text-gray-200 focus:outline-none focus:border-blue-500 transition-colors appearance-none"
+                  className="w-full ps-11 pe-4 py-3 bg-slate-950/40 border border-white/5 rounded-xl text-gray-200 focus:outline-none focus:border-blue-500 transition-colors appearance-none"
                   value={preferredUnit}
                   onChange={(e) => setPreferredUnit(e.target.value)}
                 >
@@ -148,11 +148,11 @@ export default function ProfileSettings({ onProfileUpdate }) {
             <div>
               <label className="block text-xs font-semibold text-gray-400 mb-2 uppercase tracking-wider">{t('settingsPage.goalVisibility', { defaultValue: 'Goal Visibility' })}</label>
               <div className="relative">
-                <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                <span className="absolute inset-y-0 start-0 ps-3.5 flex items-center pointer-events-none">
                   <Eye className="h-5 w-5 text-gray-500" />
                 </span>
                 <select
-                  className="w-full pl-11 pr-4 py-3 bg-slate-950/40 border border-white/5 rounded-xl text-gray-200 focus:outline-none focus:border-blue-500 transition-colors appearance-none"
+                  className="w-full ps-11 pe-4 py-3 bg-slate-950/40 border border-white/5 rounded-xl text-gray-200 focus:outline-none focus:border-blue-500 transition-colors appearance-none"
                   value={goalVisibility ? 'public' : 'private'}
                   onChange={(e) => setGoalVisibility(e.target.value === 'public')}
                 >
@@ -165,11 +165,11 @@ export default function ProfileSettings({ onProfileUpdate }) {
             <div>
               <label className="block text-xs font-semibold text-gray-400 mb-2 uppercase tracking-wider">{t('settingsPage.leaderboardAnonymity', { defaultValue: 'Leaderboard Anonymity' })}</label>
               <div className="relative">
-                <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                <span className="absolute inset-y-0 start-0 ps-3.5 flex items-center pointer-events-none">
                   <ShieldCheck className="h-5 w-5 text-gray-500" />
                 </span>
                 <select
-                  className="w-full pl-11 pr-4 py-3 bg-slate-950/40 border border-white/5 rounded-xl text-gray-200 focus:outline-none focus:border-blue-500 transition-colors appearance-none"
+                  className="w-full ps-11 pe-4 py-3 bg-slate-950/40 border border-white/5 rounded-xl text-gray-200 focus:outline-none focus:border-blue-500 transition-colors appearance-none"
                   value={isAnonymous ? 'anonymous' : 'public'}
                   onChange={(e) => setIsAnonymous(e.target.value === 'anonymous')}
                 >
@@ -185,12 +185,12 @@ export default function ProfileSettings({ onProfileUpdate }) {
                   {t('settingsPage.anonymousName', { defaultValue: 'Anonymous Display Name / Alias' })}
                 </label>
                 <div className="relative">
-                  <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                  <span className="absolute inset-y-0 start-0 ps-3.5 flex items-center pointer-events-none">
                     <User className="h-5 w-5 text-emerald-500" />
                   </span>
                   <input
                     type="text"
-                    className="w-full pl-11 pr-4 py-3 bg-slate-950/40 border border-emerald-500/30 rounded-xl text-gray-200 focus:outline-none focus:border-emerald-500 transition-colors"
+                    className="w-full ps-11 pe-4 py-3 bg-slate-950/40 border border-emerald-500/30 rounded-xl text-gray-200 focus:outline-none focus:border-emerald-500 transition-colors"
                     placeholder="e.g. EcoNinja, GreenGuardian (optional)"
                     value={anonymousName}
                     onChange={(e) => setAnonymousName(e.target.value)}

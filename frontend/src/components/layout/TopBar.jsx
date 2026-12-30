@@ -83,26 +83,26 @@ export default function TopBar({ onMenuClick, title, hasScrolled }) {
 
       <div className="hidden min-w-0 max-w-md flex-1 md:block" ref={searchRef}>
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+          <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
           <input
             value={query}
             onChange={(event) => { setQuery(event.target.value); setSearchOpen(true); }}
             onFocus={() => setSearchOpen(true)}
             onKeyDown={(event) => { if (event.key === 'Enter' && results[0]) selectSearchResult(results[0].to); }}
-            className="h-10 w-full rounded-xl border border-slate-200 bg-white/80 pl-9 pr-3 text-sm text-slate-700 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 dark:border-slate-700 dark:bg-slate-900/70 dark:text-slate-100"
+            className="h-10 w-full rounded-xl border border-slate-200 bg-white/80 ps-9 pe-3 text-sm text-slate-700 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 dark:border-slate-700 dark:bg-slate-900/70 dark:text-slate-100"
             placeholder={t('nav.searchPlaceholder')}
             aria-label={t('nav.searchDashboard')}
             aria-expanded={searchOpen}
           />
           {searchOpen && query.trim() && (
-            <div className="absolute left-0 right-0 top-12 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-xl dark:border-slate-700 dark:bg-slate-900">
-              {results.length ? results.map((item) => <button key={item.to} type="button" onClick={() => selectSearchResult(item.to)} className="flex w-full rounded-lg px-3 py-2 text-left text-sm text-slate-700 hover:bg-emerald-50 dark:text-slate-200 dark:hover:bg-slate-800">{item.label}</button>) : <p className="px-3 py-2 text-sm text-slate-500">{t('nav.noPagesFound')}</p>}
+            <div className="absolute start-0 end-0 top-12 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+              {results.length ? results.map((item) => <button key={item.to} type="button" onClick={() => selectSearchResult(item.to)} className="flex w-full rounded-lg px-3 py-2 text-start text-sm text-slate-700 hover:bg-emerald-50 dark:text-slate-200 dark:hover:bg-slate-800">{item.label}</button>) : <p className="px-3 py-2 text-sm text-slate-500">{t('nav.noPagesFound')}</p>}
             </div>
           )}
         </div>
       </div>
 
-      <div className="ml-auto flex shrink-0 items-center gap-1">
+      <div className="ms-auto flex shrink-0 items-center gap-1">
         <select
           value={currentLanguage}
           onChange={(event) => handleLanguageChange(event.target.value)}
@@ -146,7 +146,7 @@ export default function TopBar({ onMenuClick, title, hasScrolled }) {
         >
           <Bell className="h-4 w-4 text-slate-600 dark:text-slate-300" aria-hidden="true" />
           {unreadCount > 0 && (
-            <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-rose-500 animate-pulse" aria-hidden="true" />
+            <span className="absolute top-1.5 end-1.5 h-2 w-2 rounded-full bg-rose-500 animate-pulse" aria-hidden="true" />
           )}
         </button>
 
@@ -184,7 +184,7 @@ export default function TopBar({ onMenuClick, title, hasScrolled }) {
             <ChevronDown className={`hidden h-3.5 w-3.5 text-slate-400 transition-transform sm:block ${profileOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
           </button>
           {profileOpen && (
-            <div className="absolute right-0 top-12 w-56 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+            <div className="absolute end-0 top-12 w-56 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-xl dark:border-slate-700 dark:bg-slate-900">
               <div className="border-b border-slate-100 px-3 py-2.5 dark:border-slate-800"><p className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">{user?.username || 'User'}</p><p className="text-xs text-slate-500">{t('nav.personalAccount')}</p></div>
               <Link to="/settings" onClick={() => setProfileOpen(false)} className="mt-1 flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"><UserCircle className="h-4 w-4" />{t('nav.profile')}</Link>
               <Link to="/settings" onClick={() => setProfileOpen(false)} className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"><Settings className="h-4 w-4" />{t('nav.settings')}</Link>

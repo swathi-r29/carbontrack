@@ -56,12 +56,12 @@ export default function Sidebar({ isOpen, onClose }) {
 
       <aside
         className={[
-          'fixed inset-y-0 left-0 z-40 flex w-64 flex-col',
+          'fixed inset-y-0 start-0 z-40 flex w-64 flex-col',
           'bg-[#eaf0e6] dark:bg-[#030712]/75 dark:backdrop-blur-md',
-          'border-r border-slate-200 dark:border-white/5',
+          'border-e border-slate-200 dark:border-white/5',
           'transition-transform duration-300 ease-in-out',
-          isOpen ? 'translate-x-0' : '-translate-x-full',
-          'md:translate-x-0 md:static md:z-auto',
+          isOpen ? 'translate-x-0' : '-translate-x-full rtl:translate-x-full',
+          'md:translate-x-0 md:rtl:translate-x-0 md:static md:z-auto',
         ].join(' ')}
         aria-label="Main navigation"
       >
