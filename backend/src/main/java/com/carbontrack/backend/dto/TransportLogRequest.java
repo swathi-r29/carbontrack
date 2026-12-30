@@ -1,8 +1,9 @@
 package com.carbontrack.backend.dto;
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.PositiveOrZero;
 import java.time.LocalDate;
 
@@ -16,6 +17,10 @@ public class TransportLogRequest {
     private Double distance;
 
     private String unit; // optional — defaults to "km" in the controller
+
+    @Min(value = 1, message = "Passengers must be at least 1")
+    @Max(value = 20, message = "Passengers must be 20 or fewer")
+    private Integer passengers; // optional — carpool sharing applies to private car/taxi modes only
 
     @NotNull(message = "Log date is required")
     private LocalDate logDate;
@@ -32,6 +37,9 @@ public class TransportLogRequest {
 
     public String getUnit() { return unit; }
     public void setUnit(String unit) { this.unit = unit; }
+
+    public Integer getPassengers() { return passengers; }
+    public void setPassengers(Integer passengers) { this.passengers = passengers; }
 
     public LocalDate getLogDate() { return logDate; }
     public void setLogDate(LocalDate logDate) { this.logDate = logDate; }

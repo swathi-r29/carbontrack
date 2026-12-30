@@ -33,15 +33,31 @@ public class DevelopmentEmissionFactorInitializer implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        if (emissionFactorRepository.count() > 0) {
+        if (emissionFactorRepository.count() == 0) {
+            ResourceDatabasePopulator populator = new ResourceDatabasePopulator(
+                    new ClassPathResource("db/migration/V4__seed_emission_factors.sql"),
+                    new ClassPathResource("db/migration/V5__seed_all_frontend_emission_factors.sql"),
+                    new ClassPathResource("db/migration/V24__add_bike_emission_factors.sql")
+            );
+            populator.setSqlScriptEncoding("UTF-8");
+            populator.execute(dataSource);
             return;
         }
 
-        ResourceDatabasePopulator populator = new ResourceDatabasePopulator(
-                new ClassPathResource("db/migration/V4__seed_emission_factors.sql"),
-                new ClassPathResource("db/migration/V5__seed_all_frontend_emission_factors.sql")
-        );
-        populator.setSqlScriptEncoding("UTF-8");
-        populator.execute(dataSource);
+        // Ensure human-powered cycling factors exist even on pre-seeded databases
+        // without altering any existing factor values.
+        boolean missingBike = emissionFactorRepository
+                .findFirstByActivityTypeIgnoreCaseAndUnitIgnoreCaseOrderByEffectiveDateDesc("bike", "km")
+                .isEmpty()
+                || emissionFactorRepository
+                .findFirstByActivityTypeIgnoreCaseAndUnitIgnoreCaseOrderByEffectiveDateDesc("bike", "miles")
+                .isEmpty();
+        if (missingBike) {
+            ResourceDatabasePopulator bikePopulator = new ResourceDatabasePopulator(
+                    new ClassPathResource("db/migration/V24__add_bike_emission_factors.sql")
+            );
+            bikePopulator.setSqlScriptEncoding("UTF-8");
+            bikePopulator.execute(dataSource);
+        }
     }
 }

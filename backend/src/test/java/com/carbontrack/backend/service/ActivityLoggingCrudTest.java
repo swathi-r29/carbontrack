@@ -84,7 +84,7 @@ class ActivityLoggingCrudTest {
 
         when(securityService.getCurrentUser()).thenReturn(owner);
         when(activityRepo.findById(50L)).thenReturn(Optional.of(existing));
-        when(factorRepo.findFirstByActivityTypeAndUnitOrderByEffectiveDateDesc("bus", "km"))
+        when(factorRepo.findFirstByActivityTypeIgnoreCaseAndUnitIgnoreCaseOrderByEffectiveDateDesc("bus", "km"))
                 .thenReturn(Optional.of(factor));
         when(activityRepo.save(any(ActivityLog.class))).thenAnswer(inv -> inv.getArgument(0));
 

@@ -10,10 +10,16 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/api/activity-logs")
 public class ActivityLoggingController {
+
+    private static final Set<String> CARPOOL_SHAREABLE_MODES = Set.of(
+            "car", "car_petrol", "car_diesel", "car_electric", "car_hybrid", "taxi"
+    );
 
     private final ActivityLoggingService activityLoggingService;
     private final GeminiClientService geminiClientService;
@@ -47,16 +53,30 @@ public class ActivityLoggingController {
 
     @PostMapping("/transport")
     public ResponseEntity<ActivityLog> createTransportLog(@Valid @RequestBody TransportLogRequest request) {
+        String mode = request.getTransportMode().trim().toLowerCase(Locale.ROOT);
         String unit = (request.getUnit() != null && !request.getUnit().isBlank())
-                ? request.getUnit().toLowerCase()
+                ? request.getUnit().trim().toLowerCase(Locale.ROOT)
                 : "km";
+        double originalDistance = request.getDistance();
+        int passengers = request.getPassengers() != null ? request.getPassengers() : 1;
+        double effectiveDistance = originalDistance;
+        String notes = request.getNotes();
+
+        if (passengers > 1 && CARPOOL_SHAREABLE_MODES.contains(mode)) {
+            effectiveDistance = originalDistance / passengers;
+            String shareNote = String.format(Locale.ROOT,
+                    "[Carpool: %.2f %s / %d passengers = %.2f passenger-%s]",
+                    originalDistance, unit, passengers, effectiveDistance, unit);
+            notes = (notes == null || notes.isBlank()) ? shareNote : notes.trim() + " " + shareNote;
+        }
+
         ActivityLogRequest internalRequest = new ActivityLogRequest(
                 "transport",
-                request.getTransportMode().toLowerCase(),
-                request.getDistance(),
+                mode,
+                effectiveDistance,
                 unit,
                 request.getLogDate());
-        internalRequest.setNotes(request.getNotes());
+        internalRequest.setNotes(notes);
         return ResponseEntity.ok(activityLoggingService.logActivity(internalRequest));
     }
 

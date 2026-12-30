@@ -258,10 +258,14 @@ public class OrganisationPortalController {
         if (!Double.isFinite(amount) || amount <= 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Amount must be a positive number");
         }
-        EmissionFactor factor = emissionFactors.findFirstByActivityTypeAndUnitOrderByEffectiveDateDesc(activityType, unit)
-                .or(() -> emissionFactors.findFirstByActivityTypeOrderByEffectiveDateDesc(activityType))
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown emission factor for activity type: " + activityType));
-        double calculated = Math.round(amount * factor.getKgCo2ePerUnit() * 100.0) / 100.0;
+        double factorValue;
+        try {
+            factorValue = com.carbontrack.backend.service.EmissionFactorResolver
+                    .resolveFactor(emissionFactors, activityType, unit);
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage());
+        }
+        double calculated = Math.round(amount * factorValue * 100.0) / 100.0;
         LocalDate logDate;
         try {
             logDate = body.get("date")==null ? LocalDate.now() : LocalDate.parse(body.get("date").toString());

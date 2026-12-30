@@ -199,4 +199,83 @@ class ActivityLoggingControllerTest {
                 .with(csrf()))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    @WithMockUser
+    void whenCarpoolCarLogged_thenDividesDistanceAndPreservesNotes() throws Exception {
+        TransportLogRequest request = new TransportLogRequest();
+        request.setTransportMode("car_petrol");
+        request.setDistance(100.0);
+        request.setPassengers(4);
+        request.setLogDate(LocalDate.now());
+        request.setNotes("Office commute");
+
+        org.mockito.ArgumentCaptor<ActivityLogRequest> captor = org.mockito.ArgumentCaptor.forClass(ActivityLogRequest.class);
+        when(activityLoggingService.logActivity(captor.capture())).thenReturn(new com.carbontrack.backend.entity.ActivityLog());
+
+        mockMvc.perform(post("/api/activity-logs/transport")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk());
+
+        ActivityLogRequest captured = captor.getValue();
+        org.junit.jupiter.api.Assertions.assertEquals(25.0, captured.getQuantity(), 0.0001);
+        org.junit.jupiter.api.Assertions.assertTrue(captured.getNotes().contains("100.00 km / 4 passengers"));
+    }
+
+    @Test
+    @WithMockUser
+    void whenBusLoggedWithPassengers_thenDoesNotDividePassengerKmFactor() throws Exception {
+        TransportLogRequest request = new TransportLogRequest();
+        request.setTransportMode("bus");
+        request.setDistance(100.0);
+        request.setPassengers(4);
+        request.setLogDate(LocalDate.now());
+
+        org.mockito.ArgumentCaptor<ActivityLogRequest> captor = org.mockito.ArgumentCaptor.forClass(ActivityLogRequest.class);
+        when(activityLoggingService.logActivity(captor.capture())).thenReturn(new com.carbontrack.backend.entity.ActivityLog());
+
+        mockMvc.perform(post("/api/activity-logs/transport")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isOk());
+
+        org.junit.jupiter.api.Assertions.assertEquals(100.0, captor.getValue().getQuantity(), 0.0001);
+    }
+
+    @Test
+    @WithMockUser
+    void whenInvalidPassengers_thenReturns400() throws Exception {
+        TransportLogRequest request = new TransportLogRequest();
+        request.setTransportMode("car_petrol");
+        request.setDistance(50.0);
+        request.setPassengers(0);
+        request.setLogDate(LocalDate.now());
+
+        mockMvc.perform(post("/api/activity-logs/transport")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @WithMockUser
+    void whenUnknownEmissionFactor_thenReturns400() throws Exception {
+        TransportLogRequest request = new TransportLogRequest();
+        request.setTransportMode("spaceshuttle");
+        request.setDistance(50.0);
+        request.setLogDate(LocalDate.now());
+
+        when(activityLoggingService.logActivity(any(ActivityLogRequest.class)))
+                .thenThrow(new IllegalArgumentException("No emission factor configured for activity 'spaceshuttle' with unit 'km'"));
+
+        mockMvc.perform(post("/api/activity-logs/transport")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest());
+    }
 }
